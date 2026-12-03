@@ -23,3 +23,11 @@ An ablation: does knowing recent emergences improve held-out likelihood, and wha
 ## Notebook
 
 _Released at the start of the week._ Task numbering continues from the previous week.
+
+## Submission
+
+- [06_memory.ipynb](06_memory.ipynb): the executed notebook, with Tasks 56–67 filled in and each `raise` line left visible as a comment.
+- [REPORT.md](REPORT.md): the results, the three readings against their floors, and what the data can and can't decide.
+- [metrics.json](metrics.json): every number in the report, from the Week 6 caches and the notebook's printed output.
+- [collect_metrics.py](collect_metrics.py): rebuilds `metrics.json`; a Week 6 helper that no notebook imports.
+- [vocal_handoff.md](vocal_handoff.md): an honest record of the conversation and the four predictions. It is not a tutor HANDOFF.
