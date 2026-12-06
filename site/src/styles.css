@@ -212,8 +212,9 @@ section { padding: clamp(3rem, 7vw, 5.5rem) 0; }
 .callout.cool { border-color: rgba(102, 198, 228, .3); background: linear-gradient(160deg, rgba(102, 198, 228, .08), rgba(102, 198, 228, .02) 60%); }
 .callout p:last-child { margin-bottom: 0; }
 .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
-.checklist li { display: grid; grid-template-columns: 22px 1fr; gap: .6rem; color: var(--ink-2); }
-.checklist li::before { content: "✓"; color: var(--south); font-weight: 700; }
+/* Normal text flow with the mark in a gutter, so italics and glossary words inside an item stay in the line. */
+.checklist li { position: relative; padding-left: calc(22px + .6rem); color: var(--ink-2); }
+.checklist li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 22px; color: var(--south); font-weight: 700; }
 .checklist.no li::before { content: "✕"; color: var(--halpha); }
 
 /* ---------- Glossary term ---------- */
@@ -576,6 +577,7 @@ table.board6 { min-width: 760px; }
 .syl-phases { height: 2rem; }
 .syl-phases span { grid-column: span 4; margin: 0 .5rem; padding-top: .2rem; border-top: 1px solid var(--line); text-align: center; font: .68rem var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .syl-phases span:first-child { color: var(--amber); border-color: rgba(255, 138, 31, .5); }
+.syl-phases span:last-child { color: var(--violet); border-color: #b59cff8c; }
 .syl-track { list-style: none; margin: 0; padding: 0; }
 .syl-track li { max-width: none; }
 .syl-week { position: relative; display: grid; gap: .4rem; align-content: start; height: 100%; padding: 1.7rem .7rem .5rem; text-align: center; justify-items: center; text-decoration: none; color: var(--ink-2); border-radius: 10px; transition: background .2s; }
@@ -927,3 +929,12 @@ body::after {
 @media (max-width: 900px) {
   .astep-next { grid-template-columns: minmax(0, 1fr); row-gap: .4rem; margin-left: 0; }
 }
+
+/* Week 1: the short answer under the stats, and the direct answer in Interpretation. */
+.w1-short { border-color: #ffc56b66; }
+.w1-short .label { display: block; margin-bottom: .6rem; }
+.w1-short p { max-width: 80ch; }
+.w1-answer { margin-bottom: 2.2rem; border-color: #ffc56b66; }
+.w1-answer p, .w1-answer li { max-width: 78ch; }
+.w1-answer ul { margin: .4rem 0 1rem; padding-left: 1.2rem; display: grid; gap: .6rem; color: var(--ink-2); }
+.w1-answer-sub { margin: 0 0 1rem; font-size: 1.25rem; }

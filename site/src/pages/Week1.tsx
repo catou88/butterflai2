@@ -31,7 +31,7 @@ const RAIL: RailStep[] = [
   { id: "validate", label: "Method validation" },
   { id: "results", label: "Results" },
   { id: "analysis", label: "Interpretation" },
-  { id: "questions", label: "Questions and answers" },
+  { id: "questions", label: "Q&A" },
   { id: "limits", label: "Limitations" },
 ];
 
@@ -698,7 +698,9 @@ function Stage({ id, all }: { id: StageId; all: Record<StageId, Step[]> }) {
     n += all[k].length;
   }
   const flat = STAGE_ORDER.flatMap((k) => all[k]);
-  return <Steps steps={all[id]} start={n + 1} all={flat} end={{ href: "#analysis", label: "Interpretation · What the Fano curves show" }} />;
+  // The page does not show the notebook task numbers.
+  const plain = (list: Step[]) => list.map((s) => ({ ...s, task: undefined }));
+  return <Steps steps={plain(all[id])} start={n + 1} all={plain(flat)} end={{ href: "#analysis", label: "Interpretation · The answer to the question" }} />;
 }
 
 // The four ideas: a picture that shows them, and the cards that state them. Hovering a card or a callout
@@ -735,7 +737,7 @@ function Concepts() {
     <>
       <IdeasFigure focus={focus} setFocus={setFocus} />
       <div className="takeaways-head">
-        <h3>Main takeaways</h3>
+        <h3>The four ideas in short</h3>
       </div>
       <div className="takeaways">
         {cards.map((c, i) => (
@@ -821,6 +823,23 @@ export function Week1() {
               <Stat value={d.f1N.value} format={(v) => v.toFixed(3)} label={`Fano factor at 1-day windows, north (south: ${d.f1S.text}). Weighted mean over the wings`} hot />
               <Stat value={d.fLastN.value} format={(v) => v.toFixed(2)} label={`Fano factor at ${lastDelta}-day windows, north (south: ${d.fLastS.text}). Weighted mean over the wings`} hot />
             </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section style={{ paddingTop: 0, paddingBottom: "2rem" }}>
+        <div className="wrap">
+          <Reveal className="panel w1-short">
+            <span className="label">The short answer</span>
+            <p>
+              <strong>Partly.</strong> At 1-day windows, the counts are close to Poisson, but the Sun varies {d.exMin.text}% to {d.exMax.text}% more than simulations with the same
+              changing rate. At wide windows, F becomes large, but a changing rate alone can explain it. Near one solar rotation (about 27 days), the answer depends on how we estimate the
+              rate.
+            </p>
+            <p style={{ marginBottom: 0 }}>
+              <strong>Why Week 2.</strong> This week estimated the changing rate by smoothing, and the answer changed with the smoothing width. Week 2 fits the rate directly to the event
+              times. Then it tests the fit with a method that has no smoothing width.
+            </p>
           </Reveal>
         </div>
       </section>
@@ -914,9 +933,35 @@ export function Week1() {
         <div className="wrap">
           <Reveal className="section-head">
             <span className="label">Interpretation</span>
-            <h2>What the Fano curves show, and what they do not show</h2>
-            <p className="lede">Both simulations give the same direction of difference for daily counts. Near one solar rotation, they give different answers. This limits what we can infer about clustering.</p>
+            <h2>The answer to the question</h2>
+            <p className="lede">
+              Is sunspot emergence consistent with a memoryless (Poisson) process? At which timescales?
+            </p>
           </Reveal>
+          <Reveal className="panel w1-answer">
+            <p>
+              <strong>Partly, and the answer depends on the timescale.</strong>
+            </p>
+            <ul>
+              <li>
+                <strong>Days.</strong> The daily counts are close to Poisson, but not equal. The Sun varies {d.exMin.text}% to {d.exMax.text}% more than a Poisson process with the same changing
+                rate. Shared recorded times and visibility effects can also cause this excess. Thus, this week cannot assign it to the Sun.
+              </li>
+              <li>
+                <strong>Near one solar rotation (about 27 days).</strong> The 1-year null and the 3-month null give different answers. Thus, the result depends on how we estimate the
+                rate, and this week cannot decide.
+              </li>
+              <li>
+                <strong>Months to {lastDelta} days.</strong> F becomes large ({d.fLastN.text} in the north). A rate that changes during the cycle can make F this large. Thus, a large F at these
+                widths is not evidence against a Poisson process with a changing rate.
+              </li>
+            </ul>
+            <p style={{ marginBottom: 0 }}>
+              Thus, the counts are <em>consistent with</em> a Poisson process whose rate changes slowly, except for a small daily excess. To test this better, we must fit the changing rate
+              directly, not estimate it by smoothing.
+            </p>
+          </Reveal>
+          <h3 className="w1-answer-sub">What the results show, and what they do not show</h3>
           <div className="grid-2">
             <Reveal className="panel">
               <h3 style={{ marginBottom: "1rem" }}>The results show</h3>
@@ -943,11 +988,8 @@ export function Week1() {
       <section id="questions">
         <div className="wrap">
           <Reveal className="section-head">
-            <span className="label">Questions and answers</span>
-            <h2>The questions before each analysis</h2>
-            <p className="lede">
-              A careful reader asks these questions about each analysis. Each answer uses the results on this page.
-            </p>
+            <span className="label">Q&amp;A</span>
+            <h2>Common questions about the analysis</h2>
           </Reveal>
           <QaList groups={qaGroups(d, lastDelta)} />
         </div>
@@ -956,9 +998,9 @@ export function Week1() {
       <section id="limits">
         <div className="wrap">
           <Reveal className="section-head has-sketch">
-            <span className="label">Limitations</span>
+            <span className="label">Scope</span>
             <h2>Assumptions and limitations</h2>
-            <p className="lede">The assumptions in this analysis, and where they may not be correct.</p>
+            <p className="lede">Where the data or the method may not be correct, and how much this can change the results.</p>
             <Sketch kind="limb" />
           </Reveal>
           <LimitsGrid
