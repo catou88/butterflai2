@@ -327,8 +327,6 @@ def dataset_snapshot() -> dict:
         # Central-meridian distance of each track row (degrees; negative = east half), as on the About page's Sun.
         "track_cmd": [round(float(c), 1) for c in _cmd(track)],
         "prefix_codes": {k: v for k, v in prefixes.items()},
-        # First and last year of each source catalog, by the uniqueID prefix.
-        "prefix_years": {k: [int(v.min()), int(v.max())] for k, v in obs.assign(prefix=obs.uniqueID.str.split("_").str[0]).groupby("prefix")["year"]},
     }
 
 

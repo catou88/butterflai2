@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { fmt, useJson } from "../data/load";
-import { GatherScenes } from "./GatherScenes";
 import { Reveal } from "./Reveal";
 import { Term } from "./Term";
 
@@ -23,7 +22,6 @@ interface Snapshot {
   track: Cell[][];
   track_cmd: number[];
   prefix_codes: Record<string, number[]>;
-  prefix_years: Record<string, [number, number]>;
 }
 
 // What each column means, shown when its name is clicked.
@@ -88,9 +86,6 @@ export function DataSnapshot() {
   const s = state.metrics;
   const mean = meanings(s);
   const col = (name: string) => s.columns.indexOf(name);
-  // The day the example group was largest: easy to see in the measuring scene.
-  const trackAreas = s.track.map((r) => Number(r[s.columns.indexOf("correctedArea")]));
-  const peakRow = trackAreas.indexOf(Math.max(...trackAreas));
   const cycles = Object.keys(s.cycle_years).sort((p, q) => Number(p) - Number(q));
   const last = cycles[cycles.length - 1];
   const [y, m, d] = s.day;
@@ -119,25 +114,11 @@ export function DataSnapshot() {
           {s.cycle_years[cycles[0]][0]}, in cycle {cycles[0]}. The data stops in {s.cycle_years[last][1]}, before the end of cycle {last}.
         </p>
         <p className="ds-lede">
-          On most days, an observer recorded each group on the Sun: its position and its size. The method changed with time. Scroll to see the three methods.
+          On most days, an observer recorded each group on the Sun: its position and its size. Until the end of cycle 20, most rows come from photographs of the Sun taken for
+          the Royal Greenwich Observatory. The rows for cycles 21–23 come from the Debrecen Photoheliographic Data. Newer rows come from another catalog.
         </p>
       </Reveal>
 
-      <GatherScenes
-        years={s.prefix_years}
-        group={s.group}
-        day={`${shortDate(s.track[peakRow])} ${Number(s.track[peakRow][0])}`}
-        lat={Number(s.track[peakRow][s.columns.indexOf("latitude")])}
-        cmd={s.track_cmd[peakRow]}
-        area={Number(s.track[peakRow][s.columns.indexOf("correctedArea")])}
-      />
-      <p className="ds-note gs-sources">
-        Sources:{" "}
-        <a href="https://arxiv.org/abs/1305.7400">Arlt and others, on Schwabe's drawings</a> ·{" "}
-        <a href="https://www.ngdc.noaa.gov/stp/space-weather/online-publications/greenwich/documentation/dataset-description_greenwich-publications.pdf">NOAA, Greenwich Photoheliographic Results</a> ·{" "}
-        <a href="https://arxiv.org/abs/1608.08419">Baranyi and others, on the Debrecen data</a>. Until the end of solar cycle 20, most rows are from the Greenwich (RGO) plates. The rows for
-        cycles 21–23 are from the Debrecen Photoheliographic Data (DPD). Newer rows come from another catalog.
-      </p>
 
       <Reveal>
         <p className="ds-lede">

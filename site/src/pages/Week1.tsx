@@ -1,3 +1,4 @@
+import { Sketch } from "../components/Sketch";
 import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { DataSnapshot } from "../components/DataSnapshot";
@@ -17,15 +18,19 @@ import type { Week1Metrics } from "../data/week1";
 // A few counts exist only in REPORT.md (for example the 522–1,590 range); `npm run check` audits those.
 
 
-// The page as a sequence of analysis steps, for the timeline under the header.
+// The page follows the usual stages of a data analysis (after CRISP-DM: understand the problem, understand
+// the data, prepare it, model, evaluate), in the order of the Week 1 notebook. The side timeline lists them.
 const RAIL: RailStep[] = [
-  { id: "data", label: "Look at the data" },
-  { id: "ideas", label: "Learn four ideas" },
-  { id: "steps", label: "Do the nine tasks" },
-  { id: "fano", label: "Measure F" },
-  { id: "analysis", label: "Read the result" },
-  { id: "figures", label: "See the figures" },
-  { id: "limits", label: "Know the limits" },
+  { id: "question", label: "Understanding the problem" },
+  { id: "data", label: "Data exploration" },
+  { id: "ideas", label: "Key concepts" },
+  { id: "baseline", label: "Baseline model" },
+  { id: "prep", label: "Data preparation" },
+  { id: "explore", label: "Exploratory analysis" },
+  { id: "validate", label: "Method validation" },
+  { id: "results", label: "Results" },
+  { id: "analysis", label: "Interpretation" },
+  { id: "limits", label: "Limitations" },
 ];
 
 interface Step {
@@ -130,53 +135,141 @@ function steps(m: Week1Metrics, d: DerivedValues): Step[] {
   ];
 }
 
-const FIGURES: FigureInfo[] = [
-  {
+interface Fig extends FigureInfo {
+  read: ReactNode;
+}
+
+// The notebook's figures, each placed beside the task that makes it, with a short guide to reading it.
+const FIG: Record<string, Fig> = {
+  butterfly: {
     src: asset(1, "fig1_butterfly.png"),
     title: "Figure 1 · The butterfly diagram",
-    caption: "Cycles 12–23, one dot per group at peak area (22,089 groups). Each wing starts near ±30° and moves toward the equator.",
+    caption: "Cycles 12–23, one dot per group at peak area (22,089 groups).",
     alt: "Butterfly diagram: sunspot latitude against year for cycles 12–23, coloured by cycle",
     wide: true,
+    read: (
+      <>
+        <p>Each dot is one group, at the day of its largest area. The vertical axis is latitude. Each wing starts near ±30° and moves toward the equator.</p>
+        <p>
+          The wings of two cycles overlap in time. One cycle ends near the equator while the next cycle starts at high latitude. Thus, calendar time is not a good clock
+          for one wing. Each wing gets its own clock, <Term k="s">s</Term>.
+        </p>
+      </>
+    ),
   },
-  {
+  legacy: {
     src: asset(1, "fig2_legacy_model.png"),
     title: "Figure 2 · The 1.0 model on three wings",
-    caption: "The red line is the mean latitude of the model. In the shaded strip on the left, the gate is closed. Real groups occur in this strip.",
+    caption: "",
     alt: "Three panels of latitude against s with the ButterflAI 1.0 mean curve and a gate-shut region",
     wide: true,
+    read: (
+      <>
+        <p>The red line is the mean latitude that the model predicts. The pink band shows the spread of the model. The grey dots are the real groups.</p>
+        <p>
+          The model also has a gate. In the shaded strip on the left, the gate is closed and the model gives a probability of zero. But real groups occur in this strip.
+          The log of zero is minus infinity. Thus, the full NLL of Task 1 is infinite.
+        </p>
+      </>
+    ),
   },
-  {
+  scores: {
     src: asset(1, "fig3_metrics_by_window.png"),
     title: "Figure 3 · One model, two scores",
-    caption: "NLL (finite events only) and EMD in 1-year windows of s. Compare where each score is highest.",
+    caption: "",
     alt: "Two line charts: NLL and Earth Mover's Distance against window centre in s",
+    read: (
+      <>
+        <p>Both scores are calculated in windows of 1 year of s. Left: the NLL, for the finite events only. Right: the EMD, in degrees. For both scores, lower is better.</p>
+        <p>Each score measures a different property of the model. Thus, compare where each score is highest. Do not use one score alone.</p>
+      </>
+    ),
   },
-  {
+  stairs: {
     src: asset(1, "fig4_staircases.png"),
     title: "Figure 4 · Counting staircases",
-    caption: "N(s) for every wing. Each is shallow, then steep near s = 0 to 2, then flat.",
+    caption: "",
     alt: "Cumulative count staircases for each hemispheric cycle, north and south panels",
+    read: (
+      <>
+        <p>Each line is one wing. The line steps up by one at each new group. A steep part shows many new groups in a short time.</p>
+        <p>All wings are shallow before s = 0, steep near s = 0 to 2, and then flat. The height changes from wing to wing more than the shape.</p>
+      </>
+    ),
   },
-  {
+  gaps: {
     src: asset(1, "fig5_gaps.png"),
     title: "Figure 5 · Gaps between first observations",
-    caption: "Approximately one gap in six is exactly zero: two groups have the same recorded time.",
+    caption: "",
     alt: "Histogram of inter-arrival times between first observations",
+    read: (
+      <>
+        <p>The left panel shows the short gaps, in days. The right panel shows all gaps that are not zero, on a log scale.</p>
+        <p>
+          Approximately one gap in six is exactly zero, because two groups have the same recorded time. This is a property of the catalog, not of the Sun. Thus, we do
+          not use structure that is shorter than one day.
+        </p>
+      </>
+    ),
   },
-  {
+  ruler: {
     src: asset(1, "fig6_poisson_check.png"),
     title: "Figure 6 · The ruler check",
-    caption: "On constant-rate Poisson data the estimator gives F ≈ 1 at all widths.",
+    caption: "",
     alt: "Fano factor of simulated homogeneous Poisson data, close to 1 at all window widths",
+    read: (
+      <>
+        <p>For constant-rate Poisson data, F must be approximately 1. The black line is the mean F of the simulations. The dashed line is F = 1. The grey band shows the spread of the runs.</p>
+        <p>The black line stays near 1 at all widths. Thus, the estimator gives the correct answer for this configuration.</p>
+      </>
+    ),
   },
-  {
+  nulls: {
     src: asset(1, "fig7_fano_vs_nulls.png"),
     title: "Figure 7 · The Sun against two nulls",
-    caption: "Left: F(Δ) for data and nulls. Right: the ratio, with the null's 95% band.",
+    caption: "",
     alt: "Four panels comparing the Sun's Fano factor with the 1-year and 3-month null models, north and south",
     wide: true,
+    read: (
+      <>
+        <p>Left: F(Δ) for the Sun and for the two null models. Right: the ratio of the Sun to each null, with the 95% band of the null.</p>
+        <p>Where the ratio is in the band, the Sun is consistent with the null. The interactive chart above shows the same values.</p>
+      </>
+    ),
   },
-];
+};
+
+// A notebook figure with its reading guide. Narrow figures sit beside the guide; wide figures sit above it.
+function ReadFigure({ fig }: { fig: Fig }) {
+  return (
+    <Reveal className={`rfig${fig.wide ? " wide" : ""}`}>
+      <Figure fig={fig} />
+      <div className="rfig-read">
+        <h4>How to read it</h4>
+        {fig.read}
+      </div>
+    </Reveal>
+  );
+}
+
+function StepCard({ s }: { s: Step }) {
+  return (
+    <Reveal className="panel step">
+      <div className="step-num" aria-hidden="true">{String(s.n).padStart(2, "0")}</div>
+      <div>
+        <h3><span className="sr-only">Task {s.n}: </span>{s.title}</h3>
+        <dl>
+          <dt>Action</dt>
+          <dd>{s.what}</dd>
+          <dt>Reason</dt>
+          <dd>{s.why}</dd>
+          <dt>Result</dt>
+          <dd className="result">{s.result}</dd>
+        </dl>
+      </div>
+    </Reveal>
+  );
+}
 
 // The four ideas: a picture that shows them, and the cards that state them. Hovering a card or a callout
 // highlights the matching part of the picture.
@@ -240,7 +333,7 @@ function Concepts() {
 function Header() {
   const reduce = useReducedMotion();
   return (
-    <section className="hero week-hero" style={{ paddingBottom: "1rem" }}>
+    <section id="question" className="hero week-hero" style={{ paddingBottom: "1rem" }}>
       <div className="wrap">
         <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="kicker">
@@ -273,6 +366,7 @@ export function Week1() {
   const m = state.metrics;
   const d = derived(m);
   const lastDelta = m.delta_days[m.delta_days.length - 1];
+  const S = steps(m, d);
 
   return (
     <>
@@ -296,11 +390,15 @@ export function Week1() {
 
       <section id="data">
         <div className="wrap">
-          <Reveal className="section-head">
-            <span className="label">The data</span>
+          <Reveal className="section-head has-sketch">
+            <span className="label">Data exploration</span>
             <h2>A snapshot of the dataset</h2>
+            <Sketch kind="observe" />
           </Reveal>
           <DataSnapshot />
+          <div className="steps" style={{ marginTop: "2rem" }}>
+            <ReadFigure fig={FIG.butterfly} />
+          </div>
         </div>
       </section>
 
@@ -308,9 +406,10 @@ export function Week1() {
 
       <section id="ideas">
         <div className="wrap">
-          <Reveal className="section-head">
-            <span className="label">Concepts</span>
+          <Reveal className="section-head has-sketch">
+            <span className="label">Key concepts</span>
             <h2>Four ideas to know first</h2>
+            <Sketch kind="butterfly" />
           </Reveal>
           <Concepts />
         </div>
@@ -319,46 +418,102 @@ export function Week1() {
 
       <hr className="rule" />
 
-      <section id="steps">
+      <section id="baseline">
         <div className="wrap">
           <Reveal className="section-head">
-            <span className="label">Procedure</span>
-            <h2>What I did, step by step</h2>
-            <p className="lede">Nine tasks. Each task gives the action, the reason and the measured result.</p>
+            <span className="label">Baseline model</span>
+            <h2>How good is the old model?</h2>
+            <p className="lede">
+              ButterflAI 1.0 predicts the latitude of a group at a time s. Before we change the model, we need a score for it. We use two scores, because one score can hide an
+              error that the other score shows.
+            </p>
           </Reveal>
           <div className="steps">
-            {steps(m, d).map((s) => (
-              <Reveal key={s.n} className="panel step">
-                <div className="step-num" aria-hidden="true">{String(s.n).padStart(2, "0")}</div>
-                <div>
-                  <h3><span className="sr-only">Task {s.n}: </span>{s.title}</h3>
-                  <dl>
-                    <dt>Action</dt>
-                    <dd>{s.what}</dd>
-                    <dt>Reason</dt>
-                    <dd>{s.why}</dd>
-                    <dt>Result</dt>
-                    <dd className="result">{s.result}</dd>
-                  </dl>
-                </div>
-              </Reveal>
-            ))}
+            <StepCard s={S[0]} />
+            <ReadFigure fig={FIG.legacy} />
+            <StepCard s={S[1]} />
+            <ReadFigure fig={FIG.scores} />
           </div>
         </div>
       </section>
 
       <hr className="rule" />
 
-      <section id="fano">
+      <section id="prep">
+        <div className="wrap">
+          <Reveal className="section-head has-sketch">
+            <span className="label">Data preparation</span>
+            <h2>From catalog rows to events</h2>
+            <p className="lede">
+              A point process needs one time for each event. The catalog has many rows for each group. Here we make one event for each group, and we select the events that
+              we analyse.
+            </p>
+            <Sketch kind="gear" />
+          </Reveal>
+          <div className="steps">
+            <StepCard s={S[2]} />
+            <StepCard s={S[3]} />
+          </div>
+        </div>
+      </section>
+
+      <hr className="rule" />
+
+      <section id="explore">
         <div className="wrap">
           <Reveal className="section-head">
-            <span className="label">Main result · interactive</span>
+            <span className="label">Exploratory analysis</span>
+            <h2>Look at the events in two ways</h2>
+            <p className="lede">
+              Now each wing is a list of event times. The running count shows the long-term behaviour. The gaps between events show the short-term behaviour. The two views
+              use the same data.
+            </p>
+          </Reveal>
+          <div className="steps">
+            <StepCard s={S[4]} />
+            <ReadFigure fig={FIG.stairs} />
+            <StepCard s={S[5]} />
+            <ReadFigure fig={FIG.gaps} />
+          </div>
+        </div>
+      </section>
+
+      <hr className="rule" />
+
+      <section id="validate">
+        <div className="wrap">
+          <Reveal className="section-head">
+            <span className="label">Method validation</span>
+            <h2>Test the method on data with a known answer</h2>
+            <p className="lede">
+              The Fano factor measures how much the counts vary. Before we measure the Sun, we make the estimator and test it on artificial data. If the test fails, the
+              results for the Sun are not correct.
+            </p>
+          </Reveal>
+          <div className="steps">
+            <StepCard s={S[6]} />
+            <StepCard s={S[7]} />
+            <ReadFigure fig={FIG.ruler} />
+          </div>
+        </div>
+      </section>
+
+      <hr className="rule" />
+
+      <section id="results">
+        <div className="wrap">
+          <Reveal className="section-head has-sketch">
+            <span className="label">Results</span>
             <h2>How the counts vary with window width</h2>
             <p className="lede">
               The window width Δ is in days. F is a ratio of two numbers from the same counts, so it has no unit. Move the pointer over the chart to see the values. Use the
               buttons to change the hemisphere, or to show the ratio of the Sun to each null.
             </p>
+            <Sketch kind="hourglass" />
           </Reveal>
+          <div className="steps" style={{ marginBottom: "1.25rem" }}>
+            <StepCard s={S[8]} />
+          </div>
           <Reveal className="panel">
             <FanoChart m={m} />
           </Reveal>
@@ -376,6 +531,9 @@ export function Week1() {
               </p>
             </Reveal>
           </div>
+          <div className="steps" style={{ marginTop: "1.25rem" }}>
+            <ReadFigure fig={FIG.nulls} />
+          </div>
         </div>
       </section>
 
@@ -384,7 +542,7 @@ export function Week1() {
       <section id="analysis">
         <div className="wrap">
           <Reveal className="section-head">
-            <span className="label">Analysis</span>
+            <span className="label">Interpretation</span>
             <h2>What the Fano curves show, and what they do not show</h2>
           </Reveal>
           <div className="grid-2">
@@ -412,30 +570,12 @@ export function Week1() {
 
       <hr className="rule" />
 
-      <section id="figures">
-        <div className="wrap">
-          <Reveal className="section-head">
-            <span className="label">Figures from the executed notebook</span>
-            <h2>The notebook's figures</h2>
-            <p className="lede">Select a figure to see it larger. In the larger view, select the image to zoom.</p>
-          </Reveal>
-          <div className="figs">
-            {FIGURES.map((f, i) => (
-              <Reveal key={f.src} delay={(i % 2) * 0.06} className={f.wide ? "fig-wide-wrap" : undefined}>
-                <Figure fig={f} />
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <hr className="rule" />
-
       <section id="limits">
         <div className="wrap">
-          <Reveal className="section-head">
+          <Reveal className="section-head has-sketch">
             <span className="label">Limitations</span>
             <h2>Assumptions and limits</h2>
+            <Sketch kind="cloud" />
           </Reveal>
           <div className="grid-3">
             {[
