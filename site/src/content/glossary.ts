@@ -1,0 +1,222 @@
+// Short, plain definitions. One idea per sentence.
+
+export const GLOSSARY = {
+  sunspot: {
+    term: "Sunspot group",
+    def: "A set of dark, cooler areas on the Sun's surface. Strong magnetic fields cause them. The catalog gives each group one ID.",
+  },
+  emergence: {
+    term: "Emergence",
+    def: "The moment a new sunspot group comes up through the surface. Nobody records this moment. We use the first observation as an estimate.",
+  },
+  butterfly: {
+    term: "Butterfly diagram",
+    def: "A plot of sunspot latitude against time. Each cycle starts near ±30° and moves toward the equator. The shape looks like butterfly wings.",
+  },
+  hemicycle: {
+    term: "Hemispheric cycle (hemicycle)",
+    def: "The north half or the south half of one solar cycle. Each half is one unit. Cycles 12–23 give 24 units.",
+  },
+  s: {
+    term: "Alignment coordinate s",
+    def: "Time in years since a wing's mean latitude crossed 15°. It is a shift only. It never stretches time.",
+  },
+  pointProcess: {
+    term: "Point process",
+    def: "A random set of event times. The data is a list of times, not a vector of values.",
+  },
+  countingProcess: {
+    term: "Counting process N(s)",
+    def: "The number of events up to time s. It is a staircase. It goes up by one at each event.",
+  },
+  gap: {
+    term: "Inter-arrival time (gap)",
+    def: "The time between two events that follow each other in the same wing.",
+  },
+  poisson: {
+    term: "Poisson process",
+    def: "A point process with no memory. Counts in separate windows are independent. For a constant rate, count variance equals count mean.",
+  },
+  fano: {
+    term: "Fano factor F(Δ)",
+    def: "Variance of the counts divided by the mean of the counts, in windows of width Δ. A constant-rate Poisson process gives about 1.",
+  },
+  overdispersion: {
+    term: "Overdispersion",
+    def: "Counts that vary more than Poisson counts (F > 1). Clustering, a changing rate, or observation effects can cause it.",
+  },
+  nullModel: {
+    term: "Null model",
+    def: "An artificial process that copies the data's slow rate but has no clustering. We compare the data with it.",
+  },
+  nll: {
+    term: "Negative log-likelihood (NLL)",
+    def: "A score for a probability model. Lower is better. An event the model calls impossible makes the score infinite.",
+  },
+  emd: {
+    term: "Earth Mover's Distance (EMD)",
+    def: "The smallest work to change one distribution into another. Here the unit is degrees of latitude.",
+  },
+  msh: {
+    term: "MSH",
+    def: "Millionths of a solar hemisphere. The unit of sunspot area.",
+  },
+  intensity: {
+    term: "Rate (intensity) λ(s)",
+    def: "The expected number of events per year at time s. A high rate means many new groups. The rate can change with time.",
+  },
+  loglik: {
+    term: "Point-process log-likelihood",
+    def: "Add log λ at each event. Subtract the integral of λ over the observed window. The first term rewards rate where events are. The second term charges for rate everywhere.",
+  },
+  gamma: {
+    term: "Gamma-shaped rate",
+    def: "λ(s) = a·(s − s₀)^(k−1)·e^(−(s − s₀)/θ) after the onset s₀. It rises, has one peak, then decays slowly. Peak: s₀ + (k−1)θ. Width: √k·θ.",
+  },
+  mle: {
+    term: "Maximum-likelihood fit",
+    def: "The parameter values that give the highest likelihood (the lowest NLL) for the observed events.",
+  },
+  thinning: {
+    term: "Thinning",
+    def: "A way to simulate a changing rate. Make candidate events at a constant high rate. Keep each one with probability λ(s) ÷ that rate.",
+  },
+  rescaling: {
+    term: "Time-rescaling",
+    def: "Replace each event time with the expected count up to that time. If the model is correct, the new gaps follow Exp(1).",
+  },
+  qq: {
+    term: "QQ plot",
+    def: "Sorted data against the matching quantiles of a reference distribution. Points on the diagonal mean a good match.",
+  },
+  ks: {
+    term: "KS distance",
+    def: "The largest vertical difference between two cumulative distributions. 0 means they are the same.",
+  },
+  jitter: {
+    term: "Day jitter",
+    def: "The catalog gives times to the day. Jitter moves each time to a random point inside its day, so no two events share a time.",
+  },
+  identifiability: {
+    term: "Identifiability",
+    def: "Whether the data can fix a parameter. If two parameters can change together with almost no change in the likelihood, the data cannot separate them.",
+  },
+  profile: {
+    term: "Profile likelihood",
+    def: "Hold one parameter at a fixed value. Fit all the others. Repeat for many values. A flat profile means the data does not fix that parameter.",
+  },
+  withheld: {
+    term: "Withheld cycles",
+    def: "Cycles 16, 20 and 22. They stay sealed: no fit or score uses them before the final scoreboard. All fits so far use the other 18 wings.",
+  },
+  inSample: {
+    term: "In-sample score",
+    def: "A score on the same data the model was fitted to. It measures fit, not prediction.",
+  },
+  latentBelt: {
+    term: "Latent belt B(|λ|, s)",
+    def: "A band of magnetic field below the surface. The model infers it, but nobody measures it. Its centre drifts toward the equator, and its strength rises and falls with the cycle.",
+  },
+  emission: {
+    term: "Threshold emission",
+    def: "The rule that turns field into events: Λ = c · softplus(B − B_crit). Far above B_crit it is almost a straight line. Below B_crit it is small but not zero.",
+  },
+  gauge: {
+    term: "Gauge",
+    def: "A change of parameters that does not change the predictions. If B can grow while the emission shrinks with no change in Λ, the number B has no fixed meaning. Setting B_crit = 1 fixes the units.",
+  },
+  surface: {
+    term: "Intensity surface Λ(|λ|, s)",
+    def: "Expected new groups per degree of latitude per year, at each latitude and time. Add it up over latitude to get the rate in groups per year.",
+  },
+  pooling: {
+    term: "Partial pooling",
+    def: "All wings share the shape parameters. Each wing gets only its own size (amplitude). A small wing borrows shape information from the others.",
+  },
+  loco: {
+    term: "Leave-one-cycle-out (LOCO)",
+    def: "Remove one whole cycle, both wings. Fit everything again on the other cycles, the clock included. Score the removed cycle. Do this for each cycle.",
+  },
+  heldOut: {
+    term: "Held-out score",
+    def: "A score on events that the fit did not use. Unlike an in-sample score, it tests the model on data it has not seen.",
+  },
+  paired: {
+    term: "Paired difference",
+    def: "Score two models on the same wing and subtract. Wings differ much more from each other than the models do, so compare models wing by wing.",
+  },
+  areaRecord: {
+    term: "Area record",
+    def: "The catalog's smoothed sunspot-area summary of each cycle. Here it sets a held-out wing's amplitude. It comes from the same catalog, so it is not an independent measurement.",
+  },
+  knob: {
+    term: "Knob",
+    def: "One modelling choice with a short list of values, such as the width rule or the time-profile shape. A variant is one value for every knob.",
+  },
+  ablation: {
+    term: "One-knob ablation",
+    def: "Change exactly one knob from the baseline and keep everything else. Then any change in the score belongs to that knob.",
+  },
+  seRule: {
+    term: "Standard-error rule",
+    def: "A gain smaller than its paired standard error counts as a tie. It is a rule of thumb for this board, not a formal significance test.",
+  },
+  bound: {
+    term: "Bound",
+    def: "A variant that fits some of its parameters on the wing it is scored on. It shows how well a model could describe a wing, not how well it predicts one, so it is not ranked.",
+  },
+  fingerprint: {
+    term: "Protocol fingerprint",
+    def: "A short code made from the scoring recipe: mesh, latitude domain, time window, folds and amplitude source. Scores with different fingerprints use different rulers and cannot be compared.",
+  },
+  selection: {
+    term: "Model selection",
+    def: "Choosing the best of many models on the same folds that score them. The winner's margin is then too optimistic. Only data not used in the choice can test it.",
+  },
+  leak: {
+    term: "Leak",
+    def: "A way for the held-out data to help predict itself. A leak improves the score without improving the model, and it cannot be corrected afterwards.",
+  },
+  champion: {
+    term: "Champion",
+    def: "The course's best classical model from Week 4, with 15 fitted numbers. Every Week 5 model is scored against it, wing by wing.",
+  },
+  neuralField: {
+    term: "Neural field",
+    def: "A small neural network that takes a point (latitude, time) and returns the field B there. It replaces the belt formula. The likelihood and the emission do not change.",
+  },
+  warmStart: {
+    term: "Warm start",
+    def: "Before training on events, the network is taught to copy the Week 3 belt. Training on the likelihood then starts from a field that already works.",
+  },
+  conditioning: {
+    term: "Conditioning",
+    def: "Giving the network extra numbers about the wing, here its log amplitude and hemisphere. Without them, one field must serve every wing.",
+  },
+  film: {
+    term: "concat and FiLM",
+    def: "Two ways to condition. concat adds the wing's numbers to the inputs. FiLM uses them to scale and shift every layer of the network.",
+  },
+  epochBudget: {
+    term: "Epoch budget",
+    def: "How many training steps a network gets. It is chosen on a validation cycle (13), never on a scored cycle.",
+  },
+  seedSpread: {
+    term: "Seed spread",
+    def: "How much a score changes when only the network's random start (its seed) changes. A difference smaller than this is a tie.",
+  },
+  extrapolation: {
+    term: "Extrapolation",
+    def: "Asking a model about an input outside the range it was trained on. Here, a wing much stronger than every training wing.",
+  },
+  waldmeier: {
+    term: "Waldmeier effect",
+    def: "Stronger cycles rise to their maximum faster. Here it shows as stronger wings peaking earlier after their 15° crossing.",
+  },
+  taste: {
+    term: "taste profile",
+    def: "The notebook's small CPU setting: 4 northern wings, a width-16 network, 300 epochs and two scored folds. The full profile needs a GPU.",
+  },
+} as const;
+
+export type GlossaryKey = keyof typeof GLOSSARY;
