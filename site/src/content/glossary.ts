@@ -77,6 +77,62 @@ export const GLOSSARY = {
     term: "MSH",
     def: "Millionths of a solar hemisphere. The unit of sunspot area.",
   },
+  amplitude: {
+    term: "Amplitude A",
+    def: "One number for the strength of one wing. It is the peak of the smoothed total sunspot area, divided by A_REF. A strong wing has a large A.",
+  },
+  aRef: {
+    term: "A_REF",
+    def: "A reference area of 1000 MSH. ButterflAI 1.0 fitted its rules on area divided by this value. Thus, A must use the same scale. A then has no unit.",
+  },
+  hardGate: {
+    term: "Hard gate",
+    def: "A rule in the 1.0 model. While the mean latitude μ(s) is above the cap μ₀(A), the model gives a probability of zero. Thus, the model says that no group can appear there.",
+  },
+  cap: {
+    term: "Cap latitude μ₀(A)",
+    def: "The latitude at which the gate of the 1.0 model opens. A stronger wing has a higher cap. Before the mean latitude falls below the cap, the gate is closed.",
+  },
+  normal: {
+    term: "Normal distribution",
+    def: "A bell-shaped distribution. The mean gives its centre. The standard deviation σ gives its width.",
+  },
+  density: {
+    term: "Probability density",
+    def: "A function that shows how probable each value is. A high density at a latitude means that the model expects many groups there.",
+  },
+  cdf: {
+    term: "Cumulative distribution",
+    def: "For each value x, the fraction of the data that is less than or equal to x. It increases from 0 to 1.",
+  },
+  leakage: {
+    term: "Leakage",
+    def: "Information from the test data that gets into the fit. It makes a score look better than it is.",
+  },
+  replication: {
+    term: "Unit of replication",
+    def: "The independent unit of the analysis. Here, one wing is one unit. Validation counts wings, not rows.",
+  },
+  monteCarlo: {
+    term: "Monte Carlo variation",
+    def: "The change in a result when we repeat a random simulation with a different seed. It is not an uncertainty about the Sun.",
+  },
+  estimator: {
+    term: "Estimator",
+    def: "A rule that calculates a value from data. Here, the rule calculates the Fano factor from the counts in the windows.",
+  },
+  variance: {
+    term: "Variance",
+    def: "The mean of the squared differences from the mean. It shows how much the values vary.",
+  },
+  smoothing: {
+    term: "Smoothing",
+    def: "Replace each value with the mean of the values in a window around it. This removes fast changes and keeps slow changes.",
+  },
+  firstObs: {
+    term: "First observation",
+    def: "The first day that an observer recorded a group. It is later than the true emergence, by up to several days.",
+  },
   intensity: {
     term: "Rate (intensity) λ(s)",
     def: "The expected number of events per year at time s. A high rate means many new groups. The rate can change with time.",

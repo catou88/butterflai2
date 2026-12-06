@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { DataSnapshot, GroupTrackExample } from "../components/DataSnapshot";
 import { FanoChart } from "../components/FanoChart";
+import { AmplitudeDiagram, ClockDiagram, NllDiagram } from "../components/Week1Diagrams";
 import { IDEA_ACCENT, IdeasFigure, type Idea } from "../components/IdeasFigure";
 import { Figure, type FigureInfo } from "../components/Figure";
 import { Reveal } from "../components/Reveal";
@@ -33,7 +34,7 @@ const RAIL: RailStep[] = [
   { id: "limits", label: "Limitations" },
 ];
 
-// A formula, after the meaning of each of its symbols. Lines are shown as written; `terms` explains the symbols.
+// A formula. `terms` explains each symbol and comes first; each line uses only symbols defined above it.
 interface EqSpec {
   lines: ReactNode[];
   terms: [ReactNode, ReactNode][];
@@ -41,6 +42,32 @@ interface EqSpec {
 
 interface Fig extends FigureInfo {
   read: ReactNode;
+}
+
+// A diagram drawn on the page (not a notebook figure), with the same caption and reading guide.
+interface Diagram {
+  title: string;
+  caption: string;
+  node: ReactNode;
+  read: ReactNode;
+}
+
+function DiagramBox({ d }: { d: Diagram }) {
+  return (
+    <Reveal className="rfig wide">
+      <figure className="diag-fig">
+        {d.node}
+        <figcaption>
+          <b>{d.title}</b>
+          {d.caption}
+        </figcaption>
+      </figure>
+      <div className="rfig-read">
+        <h4>How to read it</h4>
+        {d.read}
+      </div>
+    </Reveal>
+  );
 }
 
 // One step of the analysis. The purpose, the method and the formula are reading text on the page. Only
@@ -52,28 +79,18 @@ interface Step {
   method: ReactNode;
   math?: EqSpec;
   fig?: Fig;
+  diagram?: Diagram;
   chart?: ReactNode;
   result: ReactNode[];
 }
 
-function Formula({ math }: { math: EqSpec }) {
+// One labelled row of a step. All rows share one label column, so the text of every row starts at the
+// same edge.
+function Row({ k, children }: { k: string; children: ReactNode }) {
   return (
-    <div className="formula">
-      <span className="astep-k">Variables</span>
-      <dl className="eq-terms">
-        {math.terms.map(([sym, mean], i) => (
-          <div key={i}>
-            <dt>{sym}</dt>
-            <dd>{mean}</dd>
-          </div>
-        ))}
-      </dl>
-      <span className="astep-k">Formula</span>
-      <div className="eq" role="math">
-        {math.lines.map((l, i) => (
-          <div key={i}>{l}</div>
-        ))}
-      </div>
+    <div className="astep-row">
+      <span className="astep-k">{k}</span>
+      <div className="astep-v">{children}</div>
     </div>
   );
 }
@@ -103,19 +120,36 @@ function AnalysisStep({ s, n }: { s: Step; n: number }) {
           {s.task && <span className="astep-task">Notebook task {s.task}</span>}
         </div>
       </Reveal>
-      <Reveal className={`astep-body${s.math ? "" : " solo"}`}>
-        <div className="astep-prose">
-          <div>
-            <span className="astep-k">Purpose</span>
-            <p>{s.purpose}</p>
-          </div>
-          <div>
-            <span className="astep-k">Method</span>
-            <p>{s.method}</p>
-          </div>
-        </div>
-        {s.math && <Formula math={s.math} />}
+      <Reveal className="astep-body">
+        <Row k="Purpose">
+          <p>{s.purpose}</p>
+        </Row>
+        <Row k="Method">
+          <p>{s.method}</p>
+        </Row>
+        {s.math && (
+          <Row k="Variables">
+            <dl className="eq-terms">
+              {s.math.terms.map(([sym, mean], i) => (
+                <div key={i}>
+                  <dt>{sym}</dt>
+                  <dd>{mean}</dd>
+                </div>
+              ))}
+            </dl>
+          </Row>
+        )}
+        {s.math && (
+          <Row k="Formula">
+            <div className="eq" role="math">
+              {s.math.lines.map((l, i) => (
+                <div key={i}>{l}</div>
+              ))}
+            </div>
+          </Row>
+        )}
       </Reveal>
+      {s.diagram && <DiagramBox d={s.diagram} />}
       {s.chart}
       {s.fig && <FigureBox fig={s.fig} />}
       <Reveal className="astep-result">
@@ -144,7 +178,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
           </>
         ),
         math: {
-          lines: [<>point of group i = (tᵢ, λᵢ)</>, <>tᵢ = day of the largest area of group i</>],
+          lines: [<>tᵢ = day of the largest area of group i</>, <>point of group i = (tᵢ, λᵢ)</>],
           terms: [
             ["tᵢ", "Calendar time of the observation, in years."],
             ["λᵢ", "Heliographic latitude on that day, in degrees. North is positive."],
@@ -189,35 +223,59 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             ["s", "Years since that crossing. Negative before the crossing. Never a fraction of the cycle length."],
           ],
         },
+        diagram: {
+          title: "Diagram A · One clock per wing",
+          caption: "Schematic of two wings. Use the buttons to change the time axis.",
+          node: <ClockDiagram />,
+          read: (
+            <>
+              <p>Each line is the mean latitude of one wing. The dot is the point where the line crosses 15°. On calendar time, the two wings overlap, and each dot is at a different time t₀.</p>
+              <p>On the wing clock s, each wing moves left by its own t₀. Thus, both dots are at s = 0. The bars below the axis show the length of each wing. The bars move, but they do not change length.</p>
+            </>
+          ),
+        },
         result: [
           <>
-            24 wings (cycles 12–23, north and south), each with its own clock <Term k="s">s</Term>. These wings are the units of replication for the whole program.
+            24 wings (cycles 12–23, north and south), each with its own clock <Term k="s">s</Term>. These wings are the <Term k="replication">units of replication</Term> for the whole program.
           </>,
-          <>t₀ comes from the data. Thus, it can leak information between training and test data. From Week 3, each validation fold calculates t₀ again from its training data only.</>,
+          <>t₀ comes from the data. Thus, it can cause <Term k="leakage">leakage</Term> between training and test data. From Week 3, each validation fold calculates t₀ again from its training data only.</>,
         ],
       },
       {
         title: "Measure the strength of each wing",
-        purpose: <>A strong cycle starts at higher latitude and spreads wider than a weak cycle. The 1.0 model uses one number for this: the amplitude A.</>,
+        purpose: <>A strong cycle starts at higher latitude and spreads wider than a weak cycle. The 1.0 model uses one number for the strength of a wing: the <Term k="amplitude">amplitude</Term> A.</>,
         method: (
           <>
-            For one hemisphere, add the area of each group at its largest area. Smooth the total over 12 months. Take the peak, and divide it by the reference value
-            A_REF = 1000 MSH.
+            The catalog gives sunspot area in <Term k="msh">MSH</Term>: millionths of the area of one solar hemisphere. For one hemisphere, add the area of each group at
+            its largest area. <Term k="smoothing">Smooth</Term> the total over 12 months and find the peak. Then divide the peak by the reference area{" "}
+            <Term k="aRef">A_REF</Term> = 1000 MSH. ButterflAI 1.0 fitted its rules on this scale. Thus, A must use the same scale.
           </>
         ),
         math: {
-          lines: [<>a(t) = Σ peak area of each group</>, <>A = max over t of smooth₁₂ₘ(a(t)) / A_REF</>, <>A_REF = 1000 MSH</>],
+          lines: [<>A_REF = 1000 MSH</>, <>a(t) = Σ peak area of each group</>, <>A = max over t of smooth₁₂ₘ(a(t)) / A_REF</>],
           terms: [
-            ["a(t)", <>Total corrected area at time t in one hemisphere, in <Term k="msh" />. Each group is counted once, at its largest area.</>],
-            ["smooth₁₂ₘ", "Running mean over 12 months."],
-            ["A", "Amplitude of the wing. No unit, because it is divided by A_REF."],
+            ["A_REF", <>Reference area: 1000 MSH. 1 MSH is one millionth of the area of one solar hemisphere. Thus, 1000 MSH is one thousandth of a hemisphere.</>],
+            ["a(t)", <>Total corrected area at time t in one hemisphere, in <Term k="msh">MSH</Term>. Each group is counted once, at its largest area.</>],
+            ["smooth₁₂ₘ", <><Term k="smoothing">Running mean</Term> over 12 months.</>],
+            ["A", <><Term k="amplitude">Amplitude</Term> of the wing. It has no unit, because it is an area divided by an area.</>],
           ],
+        },
+        diagram: {
+          title: "Diagram B · From total area to amplitude",
+          caption: "Schematic of a weak wing and a strong wing. Use the buttons to change the rows that are added.",
+          node: <AmplitudeDiagram />,
+          read: (
+            <>
+              <p>The thin line is the total area a(t) of all groups in the hemisphere. It changes much from day to day. The thick line is the same total after a 12-month running mean.</p>
+              <p>The dot is the peak of the thick line. The peak divided by A_REF gives A. The left axis shows this value of A. Select “Every daily row” to see the error: each group is added on many days, and the peak becomes approximately five times too large. The dashed lines show the correct curves on the same scale.</p>
+            </>
+          ),
         },
         result: [
           <>Real wings have A ≈ 0.08 to 0.32.</>,
           <>
             Two errors are easy to make. If you use every daily row, A becomes approximately five times too large, because a mean group is observed on five days. If you
-            use raw MSH, the cap μ₀(A) of the model moves above every mean latitude, and the gate never closes.
+            use raw MSH, the <Term k="cap">cap</Term> μ₀(A) of the model moves above every mean latitude, and the <Term k="hardGate">gate</Term> never closes.
           </>,
         ],
       },
@@ -226,24 +284,26 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
         purpose: <>See what the old model predicts and where it fails, before we change it.</>,
         method: (
           <>
-            At each time s, ButterflAI 1.0 gives a normal distribution for the latitude. The mean μ(s) decreases toward the equator in the same way for all wings. The
-            width σ depends on μ and on A. A hard gate gives a probability of zero while μ(s) is above the cap μ₀(A). Draw the model on three wings.
+            At each time s, ButterflAI 1.0 gives a <Term k="normal">normal distribution</Term> for the latitude. The mean μ(s) decreases toward the equator in the same
+            way for all wings. The width σ depends on μ and on A. A <Term k="hardGate">hard gate</Term> gives a probability of zero while μ(s) is above the{" "}
+            <Term k="cap">cap</Term> μ₀(A). Draw the model on three wings.
           </>
         ),
         math: {
           lines: [
-            <>p(|λ| | A, s) = N(|λ|; μ(s), σ(μ(s), A)),  if μ(s) ≤ μ₀(A)</>,
-            <>p(|λ| | A, s) = 0,  if μ(s) {">"} μ₀(A)</>,
             <>μ(s) = a · exp(−s / b)</>,
             <>μ₀(A) = a₀ · A + b₀</>,
+            <>p(|λ| | A, s) = N(|λ|; μ(s), σ(μ(s), A)),  if μ(s) ≤ μ₀(A)</>,
+            <>p(|λ| | A, s) = 0,  if μ(s) {">"} μ₀(A)</>,
           ],
           terms: [
+            ["a, b, a₀, b₀", "Global constants. ButterflAI 1.0 fitted them once, for all wings."],
+            ["μ(s)", "Mean latitude of the wing at time s, in degrees. One curve for all wings."],
+            ["μ₀(A)", <><Term k="cap">Cap latitude</Term> of the <Term k="hardGate">gate</Term>. A stronger wing has a higher cap.</>],
+            ["σ(μ, A)", "Width, in degrees. Two straight lines in μ. The slope of the poleward line depends on A."],
             ["|λ|", "Unsigned latitude, in degrees. The model is the same for north and south."],
-            ["N(x; μ, σ)", "Normal density with mean μ and standard deviation σ."],
-            ["μ(s)", "Mean latitude of the wing at time s. One curve for all wings."],
-            ["σ(μ, A)", "Width. Two straight lines in μ; the slope of the poleward line depends on A."],
-            ["μ₀(A)", "Cap latitude of the gate. A stronger wing has a higher cap."],
-            ["a, b, a₀, b₀", "Global constants, fitted once by ButterflAI 1.0."],
+            ["N(x; μ, σ)", <><Term k="normal">Normal</Term> density with mean μ and standard deviation σ.</>],
+            ["p(|λ| | A, s)", <><Term k="density">Probability density</Term> of the latitude, for a wing of amplitude A at time s.</>],
           ],
         },
         fig: {
@@ -260,7 +320,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
           ),
         },
         result: [
-          <>Real groups occur in the shaded strip, where the model says that no group can appear.</>,
+          <>Real groups occur in the shaded strip. There, the <Term k="hardGate">hard gate</Term> is closed, and the model says that no group can appear.</>,
           <>
             The distribution is normalized at each s. Thus, the model tells us <em>where</em> a group appears, but not <em>how many</em> groups appear. ButterflAI 2.0
             adds the missing part.
@@ -281,9 +341,33 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
           lines: [<>NLL = −(1/n) · Σᵢ log p(|λᵢ| | Aᵢ, sᵢ)</>],
           terms: [
             ["n", "Number of events."],
+            ["p(|λᵢ| | Aᵢ, sᵢ)", <><Term k="density">Density</Term> that the 1.0 model gives to event i, at its latitude, amplitude and time.</>],
             ["log", <>Natural logarithm. Thus, the unit is <Term k="nats">nats</Term> per event. Lower is better.</>],
             ["p = 0", "One impossible event gives −log 0 = ∞. Thus, the NLL can be infinite."],
           ],
+        },
+        diagram: {
+          title: "Diagram C · The cost of each event",
+          caption: "Schematic. Click a slice in panel 1. Drag the event along the curve in panel 2.",
+          node: <NllDiagram />,
+          read: (
+            <>
+              <p>
+                Panel 1 is the 1.0 model from step 4. The orange line is the mean μ(s), and the band is μ ± σ. The small dots are groups. Each vertical line is a slice at one
+                time s. At each time, the model is a normal distribution of latitude. The gold curve on each slice shows it, turned on its side. Later in the wing, the curve
+                moves toward the equator and becomes narrower. Click a slice to select it.
+              </p>
+              <p>
+                Panel 2 shows the selected curve, upright. This curve is the density p. The large gold dot is one event. The dashed line joins it to the same event on the
+                curve in panel 1. Drag the dot along the curve. Where the curve is high, p is large and the cost −log p is small. In the tail, the cost is large. The NLL is
+                the mean cost over all real groups.
+              </p>
+              <p>
+                Select the slice in the blue strip. There, the gate is closed, and p = 0 at every latitude. The red dots are real groups in this strip. Each has the cost −log 0
+                = ∞. Thus, the full NLL is infinite.
+              </p>
+            </>
+          ),
         },
         result: [
           <>
@@ -303,7 +387,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
         method: (
           <>
             Calculate the <Term k="emd">Earth Mover's Distance</Term> (EMD) between the observed latitudes and samples from the model, in windows of 1 year of <Term k="s">s</Term>. The EMD is the area
-            between the two cumulative distributions. It does not use the gate.
+            between the two <Term k="cdf">cumulative distributions</Term>. It does not use the gate.
           </>
         ),
         math: {
@@ -327,7 +411,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
         },
         result: [
           <>Each score measures a different property of the model. Thus, we report both and do not use one score alone.</>,
-          <>Twenty repetitions with different seeds show the Monte Carlo variation of the EMD. They are not confidence intervals for the Sun.</>,
+          <>Twenty repetitions with different seeds show the <Term k="monteCarlo">Monte Carlo variation</Term> of the EMD. They are not confidence intervals for the Sun.</>,
         ],
       },
     ],
@@ -340,7 +424,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
         ),
         method: (
           <>
-            Keep the <strong>first observation</strong> of each group. The row with the peak area gives a good position, but a bad time: a group reaches its largest area
+            Keep the <Term k="firstObs">first observation</Term> of each group. The row with the peak area gives a good position, but a bad time: a group reaches its largest area
             some days after it is first seen, and large groups take longer. Thus, peak-area times would make large groups late.
           </>
         ),
@@ -445,16 +529,18 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
         ),
         method: (
           <>
-            Cut each wing into K equal windows of width Δ and count the events in each window. Divide the variance of the counts by their mean: this is the{" "}
-            <Term k="fano">Fano factor</Term> F(Δ). Two errors give wrong values at wide windows: a last partial window, and a variance that divides by K instead of K−1.
+            Cut each wing into K equal windows of width Δ and count the events in each window. Divide the <Term k="variance">variance</Term> of the counts by their mean:
+            this is the{" "}
+            <Term k="fano">Fano factor</Term> F(Δ). Two errors give wrong values at wide windows: a last partial window, and a variance that divides by K instead of K−1. Our <Term k="estimator">estimator</Term> prevents both.
           </>
         ),
         math: {
-          lines: [<>F(Δ) = Var(n) / Mean(n)</>, <>Mean(n) = (1/K) · Σₖ nₖ</>, <>Var(n) = (1/(K−1)) · Σₖ (nₖ − Mean(n))²</>],
+          lines: [<>Mean(n) = (1/K) · Σₖ nₖ</>, <>Var(n) = (1/(K−1)) · Σₖ (nₖ − Mean(n))²</>, <>F(Δ) = Var(n) / Mean(n)</>],
           terms: [
-            ["nₖ", "Number of events in window k. Only full windows are used."],
-            ["K", "Number of windows. A division by K, not K−1, makes F too low by (K−1)/K."],
-            ["F > 1", <><Term k="overdispersion">Overdispersion</Term>: the counts vary more than Poisson counts. F &lt; 1: they vary less.</>],
+            ["Δ", "Window width, in days."],
+            ["K", "Number of full windows. A division by K, not K−1, makes F too low by (K−1)/K."],
+            ["nₖ", "Number of events in window k."],
+            ["F(Δ)", <>Fano factor at width Δ. F = 1 for a Poisson process. F {">"} 1 is <Term k="overdispersion">overdispersion</Term>. F &lt; 1: the counts vary less.</>],
           ],
         },
         result: [<>Test counts that we made by hand check empty windows, window edges, short intervals and the variance formula.</>],
@@ -496,16 +582,18 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
         ),
         method: (
           <>
-            Smooth the daily counts of each wing over W days to get a rate. Make new Poisson counts from that rate. Use two widths, 365 days and 91 days. Compare F(Δ) of
+            <Term k="smoothing">Smooth</Term> the daily counts of each wing over W days to get a rate. Make new Poisson counts from that rate. Use two widths, 365 days and 91 days. Compare F(Δ) of
             the Sun with F(Δ) of each null.
           </>
         ),
         math: {
           lines: [<>r̂(d) = (1/W) · Σ counts in the W days around day d</>, <>n*(d) ~ Poisson(r̂(d))</>, <>R(Δ) = F_Sun(Δ) / F_null(Δ)</>],
           terms: [
+            ["d", "One day of the wing."],
             ["W", "Smoothing width: 365 days (1-year null) or 91 days (3-month null)."],
             ["r̂(d)", "Estimated rate on day d, in events per day."],
             ["n*(d)", "New simulated count for day d."],
+            ["F_Sun, F_null", "Fano factor of the Sun, and of the null, at width Δ."],
             ["R(Δ)", "R = 1: the Sun is like the null at width Δ. R > 1: the Sun varies more."],
           ],
         },
