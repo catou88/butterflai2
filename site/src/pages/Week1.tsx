@@ -957,7 +957,7 @@ export function Week1() {
         <div className="wrap">
           <Reveal className="section-head has-sketch">
             <span className="label">Limitations</span>
-            <h2>Assumptions and limits</h2>
+            <h2>Assumptions and limitations</h2>
             <p className="lede">The assumptions in this analysis, and where they may not be correct.</p>
             <Sketch kind="limb" />
           </Reveal>
