@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 
 // The stages of the page as a line of circles, like the syllabus timeline on the About page.
@@ -17,6 +17,11 @@ export function SectionRail({ steps }: { steps: RailStep[] }) {
   const [prog, setProg] = useState(0);
   const [top, setTop] = useState(64);
   const track = useRef<HTMLOListElement>(null);
+  const dots = useRef<(HTMLSpanElement | null)[]>([]);
+  const [ring, setRing] = useState<{ x: number; y: number } | null>(null);
+  // While a click scrolls the page to a stage, the scroll handler does not change the active stage.
+  // Otherwise the ring would visit every stage in between.
+  const lock = useRef<{ k: number; timer: number } | null>(null);
 
   // The page makes room for the rail on wide screens.
   useEffect(() => {
@@ -41,6 +46,12 @@ export function SectionRail({ steps }: { steps: RailStep[] }) {
     const els = steps.map((s) => document.getElementById(s.id));
     const n = steps.length;
     const onScroll = () => {
+      if (lock.current) {
+        // Keep the lock until the scroll stops for a moment.
+        window.clearTimeout(lock.current.timer);
+        lock.current.timer = window.setTimeout(release, 140);
+        return;
+      }
       const line = window.innerHeight * 0.33;
       const tops = els.map((el) => (el ? el.getBoundingClientRect().top : Infinity));
       let k = 0;
@@ -49,13 +60,25 @@ export function SectionRail({ steps }: { steps: RailStep[] }) {
       });
       let frac = k < n - 1 ? (line - tops[k]) / Math.max(1, tops[k + 1] - tops[k]) : 0;
       frac = Math.min(1, Math.max(0, frac));
-      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 40;
       if (atEnd) {
         k = n - 1;
         frac = 0;
       }
       setActive(k);
       setProg(n > 1 ? (k + frac) / (n - 1) : 0);
+    };
+    // When the scroll stops: keep the clicked stage if the page could not bring its top to the line (the
+    // last stages are short), else read the stage from the position as usual.
+    const release = () => {
+      const k = lock.current?.k;
+      lock.current = null;
+      onScroll();
+      const el = k === undefined ? null : els[k];
+      if (k !== undefined && el) {
+        const t = el.getBoundingClientRect().top;
+        if (t >= 0 && t < window.innerHeight * 0.6) setActive(k);
+      }
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -74,9 +97,32 @@ export function SectionRail({ steps }: { steps: RailStep[] }) {
     ol.scrollTo({ left: li.offsetLeft - ol.clientWidth / 2 + li.offsetWidth / 2, behavior: reduce ? "auto" : "smooth" });
   }, [active, reduce]);
 
+  // The ring moves to the centre of the active dot. Positions are measured inside the track, so they do
+  // not depend on the page scroll (the rail is fixed) and the ring does not lag or jump.
+  useLayoutEffect(() => {
+    const place = () => {
+      const ol = track.current;
+      const dot = dots.current[active];
+      if (!ol || !dot) return;
+      const o = ol.getBoundingClientRect();
+      const d = dot.getBoundingClientRect();
+      setRing({ x: d.left - o.left + ol.scrollLeft + d.width / 2, y: d.top - o.top + ol.scrollTop + d.height / 2 });
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [active, top]);
+
   const go = (id: string) => {
     const el = document.getElementById(id);
     if (!el) return;
+    const k = steps.findIndex((s) => s.id === id);
+    if (k >= 0) {
+      if (lock.current) window.clearTimeout(lock.current.timer);
+      lock.current = { k, timer: window.setTimeout(() => (lock.current = null), 1200) };
+      setActive(k);
+      setProg(steps.length > 1 ? k / (steps.length - 1) : 0);
+    }
     const bar = window.matchMedia("(min-width: 1100px)").matches ? 0 : 84;
     window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - top - bar - 24, behavior: reduce ? "auto" : "smooth" });
   };
@@ -88,6 +134,15 @@ export function SectionRail({ steps }: { steps: RailStep[] }) {
           <span className="rail-fill" />
         </span>
         <ol className="rail-track" ref={track}>
+          {ring && (
+            <motion.span
+              className="rail-pulse"
+              aria-hidden="true"
+              initial={false}
+              animate={{ x: ring.x, y: ring.y }}
+              transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 42, mass: 0.6 }}
+            />
+          )}
           {steps.map((s, i) => (
             <li key={s.id}>
               <button
@@ -96,9 +151,7 @@ export function SectionRail({ steps }: { steps: RailStep[] }) {
                 aria-current={i === active ? "step" : undefined}
                 onClick={() => go(s.id)}
               >
-                <span className="rail-dot" aria-hidden="true">
-                  {i === active && !reduce && <motion.span className="rail-pulse" layoutId="rail-pulse" transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }} />}
-                </span>
+                <span className="rail-dot" aria-hidden="true" ref={(el) => void (dots.current[i] = el)} />
                 <span className="rail-label">
                   <span className="rail-n">{String(i + 1).padStart(2, "0")}</span>
                   {s.label}

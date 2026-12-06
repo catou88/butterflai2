@@ -394,7 +394,7 @@ export function NllDiagram() {
   // The density at time s: sideways on the slice (left), upright (right). Same curve, same colour.
   const latRange = range(0, LAT_MAX, 121);
   const spacing = xT(SLICES[1]) - xT(SLICES[0]);
-  const bulge = spacing * 0.95;
+  const bulge = spacing * 0.7;
   const sideAt = (t: number) => (v: number) => xT(t) + (density(v, t) / P_MAX) * bulge;
   const sideX = sideAt(s);
   const curve = pathOf(latRange.map((v) => [xL(v), yP(density(v, s))]));
@@ -499,6 +499,11 @@ export function NllDiagram() {
                   <>
                     <path d={`${d}L${xT(t)},${yL(LAT_MAX)}L${xT(t)},${yL(0)}Z`} fill={on ? "rgba(255,197,107,.24)" : "rgba(255,197,107,.06)"} />
                     <path d={d} fill="none" stroke="var(--gold)" strokeWidth={on ? 2.6 : 1.3} />
+                    {/* The peak of the curve is at the mean μ(s) of this slice: a dot where the slice meets
+                        the mean line, and a dashed line across to the peak. The curve bulges sideways by
+                        density, not by time, so the peak is not on the mean line to its right. */}
+                    <line x1={xT(t)} x2={sx(muOf(t))} y1={yL(muOf(t))} y2={yL(muOf(t))} stroke={C.a} strokeWidth={1.2} strokeDasharray="3 3" />
+                    <circle cx={xT(t)} cy={yL(muOf(t))} r={on ? 4.5 : 3.5} fill={C.a} stroke="#07070b" strokeWidth={1.5} />
                   </>
                 ) : (
                   <text className="axis-title" x={xT(t) + 5} y={yL(4)} style={{ fill: "var(--south)" }}>

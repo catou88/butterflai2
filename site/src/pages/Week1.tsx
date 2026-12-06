@@ -6,7 +6,7 @@ import { RateWindowDiagram, TwoYearFanoDiagram } from "../components/CountWindow
 import { FanoChart } from "../components/FanoChart";
 import { AmplitudeDiagram, ClockDiagram, NllDiagram, StaircaseDiagram } from "../components/Week1Diagrams";
 import { IDEA_ACCENT, IdeasFigure, type Idea } from "../components/IdeasFigure";
-import { AnalysisStep, LimitsGrid, QaList, type QaGroup, type Step } from "../components/AnalysisKit";
+import { LimitsGrid, Steps, QaList, type QaGroup, type Step } from "../components/AnalysisKit";
 import { Reveal } from "../components/Reveal";
 import { SectionRail, type RailStep } from "../components/SectionRail";
 import { Stat } from "../components/Stat";
@@ -230,7 +230,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             <>
               <p>
                 Panel 1 is the 1.0 model from step 4. The orange line is the mean μ(s), and the band is μ ± σ. The small dots are groups. Each vertical line is a slice at one
-                time s. At each time, the model is a normal distribution of latitude. The gold curve on each slice shows it, turned on its side. Later in the wing, the curve
+                time s. At each time, the model is a normal distribution of latitude. The gold curve on each slice shows it, turned on its side. The orange dot marks the mean μ(s) on the slice, and the dashed line goes from the dot to the peak of the curve. The curve extends to the right by density, not by time. Thus, its peak is not on the mean line to its right. Later in the wing, the curve
                 moves toward the equator and becomes narrower. Click a slice to select it.
               </p>
               <p>
@@ -424,18 +424,27 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
         purpose: <>The gap plot shows that several groups can have the same recorded time. Counting groups in whole days lets us include each group without guessing its order within the day.</>,
         method: (
           <>
-            Cut each wing into K equal windows of width Δ and count the events in each window. Divide the <Term k="variance">variance</Term> of the counts by their mean:
-            this is the{" "}
-            <Term k="fano">Fano factor</Term> F(Δ). Two errors give wrong values at wide windows: a last partial window, and a variance that divides by K instead of K−1. Our <Term k="estimator">estimator</Term> prevents both.
+            Use {m.delta_days.length} window widths Δ: {m.delta_days.join(", ")} days. For each width, cut each wing into K equal windows, from its first event to its last
+            event, and count the events in each window. Divide the <Term k="variance">variance</Term> of the counts by their mean: this gives one{" "}
+            <Term k="fano">Fano factor</Term> for the wing. Then combine the wings of one hemisphere: a mean of the wing values, weighted by their numbers of windows. Thus,
+            F(Δ) is not a mean of window counts. It is the variance-to-mean ratio of the counts inside each wing, averaged over the wings. Two errors give wrong values at
+            wide windows: a last partial window, and a variance that divides by K instead of K−1. Our <Term k="estimator">estimator</Term> prevents both.
           </>
         ),
         math: {
-          lines: [<>Mean(n) = (1/K) · Σₖ nₖ</>, <>Var(n) = (1/(K−1)) · Σₖ (nₖ − Mean(n))²</>, <>F(Δ) = Var(n) / Mean(n)</>],
+          lines: [
+            <>Mean(n) = (1/K) · Σₖ nₖ</>,
+            <>Var(n) = (1/(K−1)) · Σₖ (nₖ − Mean(n))²</>,
+            <>F_w(Δ) = Var(n) / Mean(n)</>,
+            <>F(Δ) = Σ_w K_w · F_w(Δ) / Σ_w K_w</>,
+          ],
           terms: [
-            ["Δ", "Window width, in days."],
-            ["K", "Number of full windows. A division by K, not K−1, makes F too low by (K−1)/K."],
-            ["nₖ", "Number of events in window k."],
-            ["F(Δ)", <>Fano factor at width Δ. F = 1 for a Poisson process. F {">"} 1 is <Term k="overdispersion">overdispersion</Term>. F &lt; 1: the counts vary less.</>],
+            ["Δ", <>Window width, in days: {m.delta_days[0]} to {m.delta_days[m.delta_days.length - 1]} days, {m.delta_days.length} widths.</>],
+            ["w", "One wing (hemispheric cycle) of the hemisphere."],
+            ["K, K_w", "Number of full windows in a wing. At the widest width, a wing has only a few windows. A wing with fewer than 2 windows is not used. A division by K, not K−1, makes F too low by (K−1)/K."],
+            ["nₖ", "Number of events in window k of one wing."],
+            ["F_w(Δ)", "Fano factor of one wing at width Δ."],
+            ["F(Δ)", <>Fano factor of the hemisphere at width Δ: the mean of the wing values, weighted by K_w. F = 1 for a Poisson process. F {">"} 1 is <Term k="overdispersion">overdispersion</Term>. F &lt; 1: the counts vary less.</>],
           ],
         },
         diagram: {
@@ -485,8 +494,9 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
         purpose: <>The estimator gave values near 1 with a constant rate. The observed staircases have busy and quiet periods. Can independent events with a changing rate explain the observed variation?</>,
         method: (
           <>
-            <Term k="smoothing">Smooth</Term> the daily counts of each wing over W days to get a rate. Make new Poisson counts from that rate. Use two widths, 365 days and 91 days. Compare F(Δ) of
-            the Sun with F(Δ) of each null.
+            <Term k="smoothing">Smooth</Term> the daily counts of each wing over W days to get a rate. Make new Poisson counts from that rate. Use two widths, 365 days and 91 days. Calculate F(Δ)
+            of each null with the same windows and the same estimator as the Sun (step 11): the variance-to-mean ratio inside each wing, then the weighted mean over the
+            wings. Compare F(Δ) of the Sun with F(Δ) of each null.
           </>
         ),
         math: {
@@ -687,13 +697,8 @@ function Stage({ id, all }: { id: StageId; all: Record<StageId, Step[]> }) {
     if (k === id) break;
     n += all[k].length;
   }
-  return (
-    <div className="asteps">
-      {all[id].map((s, i) => (
-        <AnalysisStep key={s.title} s={s} n={n + i + 1} />
-      ))}
-    </div>
-  );
+  const flat = STAGE_ORDER.flatMap((k) => all[k]);
+  return <Steps steps={all[id]} start={n + 1} all={flat} end={{ href: "#analysis", label: "Interpretation · What the Fano curves show" }} />;
 }
 
 // The four ideas: a picture that shows them, and the cards that state them. Hovering a card or a callout
@@ -813,8 +818,8 @@ export function Week1() {
               <Stat value={m.events} format={(v) => fmt.int(Math.round(v))} label="Sunspot groups in the event table" />
               <Stat value={m.hemicycles} format={(v) => String(Math.round(v))} label="Hemispheric cycles (cycles 12–23, north and south)" />
               <Stat value={m.mean_events_per_hemicycle_year} format={(v) => v.toFixed(2)} label="First appearances per hemicycle-year" />
-              <Stat value={d.f1N.value} format={(v) => v.toFixed(3)} label={`Fano factor at 1 day, north (south: ${d.f1S.text})`} hot />
-              <Stat value={d.fLastN.value} format={(v) => v.toFixed(2)} label={`Fano factor at ${lastDelta} days, north (south: ${d.fLastS.text})`} hot />
+              <Stat value={d.f1N.value} format={(v) => v.toFixed(3)} label={`Fano factor at 1-day windows, north (south: ${d.f1S.text}). Weighted mean over the wings`} hot />
+              <Stat value={d.fLastN.value} format={(v) => v.toFixed(2)} label={`Fano factor at ${lastDelta}-day windows, north (south: ${d.fLastS.text}). Weighted mean over the wings`} hot />
             </div>
           </Reveal>
         </div>
@@ -941,7 +946,7 @@ export function Week1() {
             <span className="label">Questions and answers</span>
             <h2>The questions before each analysis</h2>
             <p className="lede">
-              The notebook asks these questions before each analysis. We answer them before we see the results, and then we compare the answers with the results.
+              A careful reader asks these questions about each analysis. Each answer uses the results on this page.
             </p>
           </Reveal>
           <QaList groups={qaGroups(d, lastDelta)} />

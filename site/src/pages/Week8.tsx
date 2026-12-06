@@ -962,8 +962,7 @@ export function Week8() {
             <span className="label">Questions and answers</span>
             <h2>Questions about the final comparison</h2>
             <p className="lede">
-              The Scoreboard 2 notebook is not released, so it has no discussion cells yet. These are the questions that a careful reader asks. The answers come from the earlier
-              reports and the course README. Some answers must wait for the reveal, and they say so.
+              A careful reader asks these questions about the final comparison. The answers use the results of the earlier weeks. Some answers must wait for the reveal, and they say so.
             </p>
           </Reveal>
           <QaList groups={qaGroups(a)} />

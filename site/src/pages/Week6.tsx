@@ -1506,7 +1506,7 @@ export function Week6() {
             <span className="label">Questions and answers</span>
             <h2>The questions before each analysis</h2>
             <p className="lede">
-              The notebook asks these questions before each analysis. We answer them before we see the results, and then we compare the answers with the results.
+              A careful reader asks these questions about each analysis. Each answer uses the results on this page.
             </p>
           </Reveal>
           <QaList groups={qaGroups(m, d)} />

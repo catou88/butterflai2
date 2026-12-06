@@ -673,7 +673,7 @@ table.board6 { min-width: 760px; }
 .rail { position: sticky; z-index: 40; margin-top: 1.5rem; padding: .6rem 0 .5rem; background: var(--bg); box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .8); border-bottom: 1px solid var(--line-soft); }
 .rail-inner { position: relative; }
 .rail-line { position: absolute; z-index: 0; top: 16px; left: 0; right: 0; height: 2px; background: rgba(255, 138, 31, .22); pointer-events: none; }
-.rail-fill { position: absolute; inset: 0; background: var(--amber); transform-origin: left center; transform: scaleX(var(--rail-p, 0)); box-shadow: 0 0 8px rgba(255, 138, 31, .45); transition: transform .18s linear; }
+.rail-fill { position: absolute; inset: 0; background: var(--amber); transform-origin: left center; transform: scaleX(var(--rail-p, 0)); box-shadow: 0 0 8px rgba(255, 138, 31, .45); }
 .rail-track { position: relative; display: flex; list-style: none; margin: 0; padding: 0 1rem; overflow-x: auto; scrollbar-width: none; }
 .rail-track::-webkit-scrollbar { display: none; }
 .rail-track li { flex: 0 0 auto; width: 118px; max-width: none; }
@@ -683,7 +683,7 @@ table.board6 { min-width: 760px; }
 .rail-step.done .rail-dot { background: var(--amber); border-color: var(--amber); }
 .rail-step.on .rail-dot { background: var(--gold); border-color: var(--gold); transform: scale(1.25); }
 .rail-step:hover .rail-dot { border-color: var(--gold); }
-.rail-pulse { position: absolute; inset: -6px; border-radius: 50%; border: 1px solid rgba(255, 197, 107, .7); box-shadow: 0 2px 12px rgba(255, 138, 31, .45); }
+.rail-pulse { position: absolute; left: 0; top: 0; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; border: 1px solid rgba(255, 197, 107, .7); box-shadow: 0 2px 12px rgba(255, 138, 31, .45); pointer-events: none; z-index: 2; }
 .rail-label { display: grid; gap: .1rem; font: 500 .78rem/1.25 var(--font-body); color: var(--muted); transition: color .2s; }
 .rail-n { font: 500 .62rem var(--font-mono); letter-spacing: .08em; color: rgba(255, 138, 31, .6); }
 .rail-step:hover .rail-label, .rail-step.done .rail-label { color: var(--ink-2); }
@@ -901,3 +901,29 @@ body::after {
 .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg::-webkit-scrollbar { display: none; }
 .seg button { flex-shrink: 0; white-space: nowrap; }
+
+/* Next step: what the result leaves open, and the link to the step that answers it. */
+.astep-next {
+  display: grid; grid-template-columns: calc(var(--label) - 1.4rem) minmax(0, 1fr); column-gap: var(--gap); align-items: baseline;
+  margin: 1rem 0 0 var(--indent); padding: 1rem 1.4rem; border: 1px dashed rgba(255, 196, 107, .38); border-radius: 14px; background: rgba(255, 196, 107, .03);
+}
+.astep-next .astep-k { color: var(--gold); }
+.astep-next .astep-v p { margin: 0; max-width: none; color: var(--ink-2); }
+.astep-next-link {
+  display: inline-flex; align-items: center; gap: .5rem; margin-top: .7rem; font: 500 .8rem var(--font-mono); letter-spacing: .02em;
+  color: var(--gold); text-decoration: none; border-bottom: 1px solid rgba(255, 197, 107, .35); padding-bottom: 2px;
+}
+.astep-next-link:hover { border-bottom-color: var(--gold); }
+.astep-next-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 3px; }
+.astep-next-arrow { display: inline-block; transition: transform .25s cubic-bezier(.16, 1, .3, 1); }
+.astep-next-link:hover .astep-next-arrow { transform: translateY(3px); }
+
+/* From step N: the open question carried over from the step before. */
+.astep-from { margin: -.7rem -1rem; padding: .7rem 1rem; border-radius: 12px; }
+.astep-from .astep-k a { color: var(--gold); text-decoration: none; }
+.astep-from .astep-k a:hover { text-decoration: underline; }
+.astep-from .astep-v p { margin: 0; color: var(--ink-2); font-style: italic; }
+
+@media (max-width: 900px) {
+  .astep-next { grid-template-columns: minmax(0, 1fr); row-gap: .4rem; margin-left: 0; }
+}

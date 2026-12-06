@@ -1281,7 +1281,7 @@ export function Week4() {
           <Reveal className="section-head">
             <span className="label">Questions and answers</span>
             <h2>The questions before each analysis</h2>
-            <p className="lede">The notebook asks these questions in four discussion cells. Each answer uses the results above.</p>
+            <p className="lede">A careful reader asks these questions about each analysis. Each answer uses the results on this page.</p>
           </Reveal>
           <QaList groups={qaGroups(m, d)} />
         </div>

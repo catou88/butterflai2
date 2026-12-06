@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, type MouseEvent, type ReactNode } from "react";
+import { motion, useAnimate, useInView, useReducedMotion } from "motion/react";
 import { Figure, type FigureInfo } from "./Figure";
 import { Reveal } from "./Reveal";
 
@@ -54,6 +55,8 @@ export interface Step {
   diagram?: Diagram;
   chart?: ReactNode;
   result: ReactNode[];
+  // What the result leaves open, and thus why the next step exists. Shown after the result, and again
+  // at the top of the next step as "From step N".
   nextStep?: ReactNode;
 }
 
@@ -80,9 +83,18 @@ export function FigureBox({ fig }: { fig: Fig }) {
   );
 }
 
-export function AnalysisStep({ s, n }: { s: Step; n: number }) {
+// The link from one step to the next: where the reader goes, and the question carried over.
+export interface StepLink {
+  n: number;
+  title: string;
+  next?: ReactNode;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+export function AnalysisStep({ s, n, prev, follow }: { s: Step; n: number; prev?: StepLink; follow?: StepLink | { href: string; label: string } }) {
   return (
-    <article className="astep">
+    <article className="astep" id={`step-${n}`}>
       <Reveal className="astep-head">
         <span className="astep-n" aria-hidden="true">{String(n).padStart(2, "0")}</span>
         <div>
@@ -94,6 +106,11 @@ export function AnalysisStep({ s, n }: { s: Step; n: number }) {
         </div>
       </Reveal>
       <Reveal className="astep-body">
+        {prev?.next && (
+          <FromStep n={n} prev={prev.n}>
+            {prev.next}
+          </FromStep>
+        )}
         <Row k="Purpose">
           <p>{s.purpose}</p>
         </Row>
@@ -131,23 +148,123 @@ export function AnalysisStep({ s, n }: { s: Step; n: number }) {
           <p key={i}>{r}</p>
         ))}
       </Reveal>
-      {s.nextStep && (
-        <div className="astep-body">
-          <Row k="Next step"><p>{s.nextStep}</p></Row>
-        </div>
-      )}
+      {s.nextStep && <NextStep text={s.nextStep} follow={follow} />}
     </article>
   );
 }
 
 
+// Smooth scroll to a step without changing the hash route of the page.
+const jump = (id: string) => (e: MouseEvent) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  e.preventDefault();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 120, behavior: reduce ? "auto" : "smooth" });
+};
+
+// A slow gold glow, once, when the element scrolls into view: the Next-step box, and the "From step"
+// row that picks up its question in the next step. The link replays the glow on the row it goes to.
+const GLOW_OFF = "0 0 0 0 #ffc56b00";
+const GLOW_ON = "0 0 0 1px #ffc56b8c, 0 0 32px 2px #ffaa3c59";
+const glowIn = { boxShadow: [GLOW_OFF, GLOW_ON, GLOW_ON, GLOW_OFF] };
+const glowTime = { duration: 5.5, times: [0, 0.15, 0.75, 1], ease: "easeInOut" as const, delay: 0.35 };
+
+// Glow each time the element comes into view, scrolling down or up. `replayOn` names a step id: a
+// Next-step link to that id replays the glow at once.
+function useGlow<T extends HTMLElement>(replayOn?: string) {
+  const reduce = useReducedMotion();
+  const [scope, animate] = useAnimate<T>();
+  const inView = useInView(scope, { margin: "-12% 0px -12% 0px" });
+  useEffect(() => {
+    if (reduce || !scope.current) return;
+    // In view: the full glow. Out of view: fade any glow that is still on, so the next entry starts dark.
+    if (inView) animate(scope.current, glowIn, glowTime);
+    else animate(scope.current, { boxShadow: GLOW_OFF }, { duration: 0.4 });
+  }, [inView, reduce, animate, scope]);
+  useEffect(() => {
+    if (reduce || !replayOn) return;
+    const on = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === replayOn && scope.current) animate(scope.current, glowIn, { ...glowTime, delay: 0.6 });
+    };
+    window.addEventListener("astep-glow", on);
+    return () => window.removeEventListener("astep-glow", on);
+  }, [replayOn, reduce, animate, scope]);
+  return scope;
+}
+
+function NextStep({ text, follow }: { text: ReactNode; follow?: StepLink | { href: string; label: string } }) {
+  const reduce = useReducedMotion();
+  const link =
+    follow && "n" in follow
+      ? { href: `#step-${follow.n}`, id: `step-${follow.n}`, label: `Step ${pad(follow.n)} · ${follow.title}` }
+      : follow
+        ? { href: follow.href, id: follow.href.replace(/^#/, ""), label: follow.label }
+        : null;
+  const glow = useGlow<HTMLDivElement>();
+  return (
+    <motion.div
+      ref={glow}
+      className="astep-next"
+      style={{ boxShadow: GLOW_OFF }}
+      initial={reduce ? false : { opacity: 0, y: 24 }}
+      whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "0px 0px -80px 0px" }}
+      transition={{ duration: 0.6, ease: [0.2, 0.7, 0.2, 1] }}
+    >
+      <span className="astep-k">Next step</span>
+      <div className="astep-v">
+        <p>{text}</p>
+        {link && (
+          <a
+            className="astep-next-link"
+            href={link.href}
+            onClick={(e) => {
+              jump(link.id)(e);
+              window.dispatchEvent(new CustomEvent("astep-glow", { detail: link.id }));
+            }}
+          >
+            <span>{link.label}</span>
+            <span className="astep-next-arrow" aria-hidden="true">↓</span>
+          </a>
+        )}
+      </div>
+    </motion.div>
+  );
+}
+
+// The "From step N" row. It glows when it comes into view, and again when a Next-step link points to it.
+function FromStep({ n, prev, children }: { n: number; prev: number; children: ReactNode }) {
+  const glow = useGlow<HTMLDivElement>(`step-${n}`);
+  return (
+    <div ref={glow} className="astep-row astep-from" style={{ boxShadow: GLOW_OFF }}>
+      <span className="astep-k">
+        <a href={`#step-${prev}`} onClick={jump(`step-${prev}`)} aria-label={`Back to step ${prev}`}>
+          ↑ From step {pad(prev)}
+        </a>
+      </span>
+      <div className="astep-v">
+        <p>{children}</p>
+      </div>
+    </div>
+  );
+}
+
 // The steps of one stage. `start` is the number of the first step (steps are numbered through the page).
-export function Steps({ steps, start }: { steps: Step[]; start: number }) {
+// `all` is every step of the page in order (for the links across stages); `end` is where the last step leads.
+export function Steps({ steps, start, all, end }: { steps: Step[]; start: number; all?: Step[]; end?: { href: string; label: string } }) {
+  const flat = all ?? steps;
+  const offset = all ? 0 : start - 1;
+  const link = (k: number): StepLink | undefined => {
+    const i = k - 1 - offset;
+    return i >= 0 && i < flat.length ? { n: k, title: flat[i].title, next: flat[i].nextStep } : undefined;
+  };
   return (
     <div className="asteps">
-      {steps.map((s, i) => (
-        <AnalysisStep key={s.title} s={s} n={start + i} />
-      ))}
+      {steps.map((s, i) => {
+        const n = start + i;
+        return <AnalysisStep key={s.title} s={s} n={n} prev={link(n - 1)} follow={link(n + 1) ?? end} />;
+      })}
     </div>
   );
 }
