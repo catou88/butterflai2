@@ -1,0 +1,1013 @@
+{
+  "board": [
+    {
+      "arm": "bank",
+      "base": "champion",
+      "delta": -7.7614,
+      "epochs": null,
+      "fitted_parameters": 23,
+      "floor": 3.7969,
+      "held_out_nll": -58.2349,
+      "ks_median": 0.0344,
+      "ks_p_median": 0.1001,
+      "n_hat": 0.8687,
+      "n_start": 0.0079,
+      "nu_at_init": false,
+      "per_wing_gain": {
+        "18N": -3.9645,
+        "19N": -11.5584
+      },
+      "se": 3.7969,
+      "seed": 42,
+      "wings": 2,
+      "wings_better": 0
+    },
+    {
+      "arm": "nohist",
+      "base": "champion",
+      "delta": 0.0,
+      "epochs": null,
+      "fitted_parameters": 15,
+      "floor": null,
+      "held_out_nll": -65.9964,
+      "ks_median": 0.0604,
+      "ks_p_median": 0.0001604,
+      "n_hat": 0.0,
+      "nu_at_init": false,
+      "se": null,
+      "seed": 42,
+      "wings": 2,
+      "wings_better": null
+    },
+    {
+      "arm": "short",
+      "base": "champion",
+      "delta": 0.1617,
+      "epochs": null,
+      "fitted_parameters": 19,
+      "floor": 1.0019,
+      "held_out_nll": -66.158,
+      "ks_median": 0.0585,
+      "ks_p_median": 0.0002198,
+      "n_hat": 0.013,
+      "n_start": 0.004,
+      "nu_at_init": false,
+      "per_wing_gain": {
+        "18N": 0.0127,
+        "19N": 0.3107
+      },
+      "se": 0.149,
+      "seed": 42,
+      "wings": 2,
+      "wings_better": 2
+    },
+    {
+      "arm": "bank",
+      "base": "film",
+      "delta": 1.3946,
+      "epochs": 50,
+      "fitted_parameters": 906,
+      "floor": 1.1855,
+      "held_out_nll": -54.1394,
+      "ks_median": 0.0925,
+      "ks_p_median": 3.257e-06,
+      "n_hat": 0.008,
+      "n_start": 0.0079,
+      "nu_at_init": true,
+      "per_wing_gain": {
+        "18N": 0.2091,
+        "19N": 2.5801
+      },
+      "se": 1.1855,
+      "seed": 42,
+      "wings": 2,
+      "wings_better": 2
+    },
+    {
+      "arm": "nohist",
+      "base": "film",
+      "delta": 0.0,
+      "epochs": 45,
+      "fitted_parameters": 898,
+      "floor": null,
+      "held_out_nll": -52.7448,
+      "ks_median": 0.0953,
+      "ks_p_median": 4.774e-06,
+      "n_hat": 0.0,
+      "nu_at_init": false,
+      "se": null,
+      "seed": 42,
+      "wings": 2,
+      "wings_better": null
+    }
+  ],
+  "constants": {
+    "BEST_LR": 0.0003,
+    "NU_MAX_LEAK": 50.0,
+    "NU_START": 0.001,
+    "N_CAP": 0.95,
+    "channels": [
+      "2d/3deg",
+      "2d/10deg",
+      "5d/3deg",
+      "5d/10deg",
+      "15d/3deg",
+      "15d/10deg",
+      "60d/3deg",
+      "60d/10deg"
+    ],
+    "neural_budgets": {
+      "bank": 50,
+      "nohist": 45
+    },
+    "seed_spread": 1.0019
+  },
+  "derived": {
+    "arrow_band": [
+      -1.6012,
+      1.2564
+    ],
+    "champion_bank_top_channel": {
+      "18": "60d/3deg",
+      "19": "60d/3deg"
+    },
+    "film_bank_max_logit_move": 0.015,
+    "film_bank_n_over_start": 1.0107,
+    "film_bank_n_start": 0.0079,
+    "leak_over_week4": 65.9365,
+    "leak_over_week5": 27.9808,
+    "leak_top_channel": {
+      "18": "2d/3deg",
+      "19": "2d/3deg"
+    },
+    "seed_spread_difference_of_two_arms": 1.4169
+  },
+  "execution": {
+    "code_cells": 81,
+    "commented_raise_lines": 12,
+    "errors": [],
+    "live_raise_not_implemented": 0,
+    "unexecuted_code_cells": 0
+  },
+  "history_runs": {
+    "champion/bank": {
+      "arm": "bank",
+      "base": "champion",
+      "channels": [
+        "2d/3deg",
+        "2d/10deg",
+        "5d/3deg",
+        "5d/10deg",
+        "15d/3deg",
+        "15d/10deg",
+        "60d/3deg",
+        "60d/10deg"
+      ],
+      "epochs": null,
+      "fitted_parameters": 23,
+      "folds": {
+        "18": {
+          "at_cap": true,
+          "cap": 0.95,
+          "n": 0.95,
+          "nu": [
+            6.42e-12,
+            6.433e-12,
+            6.44e-12,
+            6.471e-12,
+            6.454e-12,
+            6.505e-12,
+            0.95,
+            6.485e-12
+          ],
+          "top_channel": "60d/3deg",
+          "train": [
+            "13N",
+            "14N",
+            "19N"
+          ]
+        },
+        "19": {
+          "at_cap": false,
+          "cap": 0.95,
+          "n": 0.7873,
+          "nu": [
+            1.138e-17,
+            5.474e-18,
+            2.286e-15,
+            6.82e-16,
+            2.494e-12,
+            2.318e-14,
+            0.7873,
+            1.897e-13
+          ],
+          "top_channel": "60d/3deg",
+          "train": [
+            "13N",
+            "14N",
+            "18N"
+          ]
+        }
+      },
+      "held_out_nll": -58.2349,
+      "in_sample": 25.233,
+      "lr": 0.0003,
+      "n_hat": 0.8687,
+      "name": "champion__bank__folds-18-19",
+      "nu": [
+        3.21e-12,
+        3.217e-12,
+        3.221e-12,
+        3.236e-12,
+        4.474e-12,
+        3.264e-12,
+        0.8687,
+        3.337e-12
+      ],
+      "question": "does the whole bank buy anything the base cannot already do?",
+      "run_tag": "b4bceb1f59",
+      "same_fingerprint": true,
+      "seconds": 48.785,
+      "seed": 42,
+      "wings": {
+        "18N": {
+          "events": 1138,
+          "from_base": 71.1665,
+          "from_history": 1071.5623,
+          "ks": 0.0328,
+          "ks_p": 0.1686,
+          "nll": -50.8081,
+          "predicted": 1142.7288
+        },
+        "19N": {
+          "events": 1590,
+          "from_base": 467.1398,
+          "from_history": 1237.427,
+          "ks": 0.036,
+          "ks_p": 0.0317,
+          "nll": -65.6618,
+          "predicted": 1704.5668
+        }
+      }
+    },
+    "champion/bankleak": {
+      "arm": "bankleak",
+      "base": "champion",
+      "channels": [
+        "2d/3deg",
+        "2d/10deg",
+        "5d/3deg",
+        "5d/10deg",
+        "15d/3deg",
+        "15d/10deg",
+        "60d/3deg",
+        "60d/10deg"
+      ],
+      "epochs": null,
+      "fitted_parameters": 23,
+      "folds": {
+        "18": {
+          "at_cap": false,
+          "cap": 50.0,
+          "n": 1.012,
+          "nu": [
+            1.012,
+            1.238e-09,
+            6.737e-08,
+            2.824e-09,
+            2.604e-09,
+            2.56e-09,
+            6.532e-09,
+            6.384e-10
+          ],
+          "top_channel": "2d/3deg",
+          "train": [
+            "13N",
+            "14N",
+            "19N"
+          ]
+        },
+        "19": {
+          "at_cap": false,
+          "cap": 50.0,
+          "n": 1.0054,
+          "nu": [
+            1.0054,
+            2.845e-15,
+            4.037e-20,
+            2.061e-10,
+            1.397e-12,
+            1.403e-08,
+            3.399e-10,
+            2.968e-08
+          ],
+          "top_channel": "2d/3deg",
+          "train": [
+            "13N",
+            "14N",
+            "18N"
+          ]
+        }
+      },
+      "held_out_nll": -186.1518,
+      "in_sample": null,
+      "lr": 0.0003,
+      "n_hat": 1.0087,
+      "name": "champion__bankleak__folds-18-19",
+      "nu": [
+        1.0087,
+        6.188e-10,
+        3.368e-08,
+        1.515e-09,
+        1.302e-09,
+        8.293e-09,
+        3.436e-09,
+        1.516e-08
+      ],
+      "question": "what does writing <= instead of < buy? (Section 6)",
+      "run_tag": "60c4a0f305",
+      "same_fingerprint": true,
+      "seconds": 1.1296,
+      "seed": 42,
+      "wings": {
+        "18N": {
+          "events": 1138,
+          "from_base": 71.1665,
+          "from_history": 1141.4886,
+          "ks": 0.1443,
+          "ks_p": 3.889e-21,
+          "nll": -163.4159,
+          "predicted": 1212.6551
+        },
+        "19N": {
+          "events": 1590,
+          "from_base": 467.1398,
+          "from_history": 1580.1557,
+          "ks": 0.1433,
+          "ks_p": 5.755e-29,
+          "nll": -208.8876,
+          "predicted": 2047.2955
+        }
+      }
+    },
+    "champion/nohist": {
+      "arm": "nohist",
+      "base": "champion",
+      "channels": [],
+      "epochs": null,
+      "fitted_parameters": 15,
+      "folds": {
+        "18": {
+          "at_cap": false,
+          "cap": 0.95,
+          "n": 0.0,
+          "nu": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_channel": null,
+          "train": [
+            "13N",
+            "14N",
+            "19N"
+          ]
+        },
+        "19": {
+          "at_cap": false,
+          "cap": 0.95,
+          "n": 0.0,
+          "nu": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_channel": null,
+          "train": [
+            "13N",
+            "14N",
+            "18N"
+          ]
+        }
+      },
+      "held_out_nll": -65.9964,
+      "in_sample": 32.1217,
+      "lr": 0.0003,
+      "n_hat": 0.0,
+      "name": "champion__nohist__folds-18-19",
+      "nu": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "question": "the base alone — the row everything else is nested inside",
+      "run_tag": "411c072d54",
+      "same_fingerprint": true,
+      "seconds": 12.6636,
+      "seed": 42,
+      "wings": {
+        "18N": {
+          "events": 1138,
+          "from_base": 1057.9286,
+          "from_history": 0.0,
+          "ks": 0.0622,
+          "ks_p": 0.0002849,
+          "nll": -54.7725,
+          "predicted": 1057.9286
+        },
+        "19N": {
+          "events": 1590,
+          "from_base": 1474.6311,
+          "from_history": 0.0,
+          "ks": 0.0585,
+          "ks_p": 3.599e-05,
+          "nll": -77.2202,
+          "predicted": 1474.6311
+        }
+      }
+    },
+    "champion/short": {
+      "arm": "short",
+      "base": "champion",
+      "channels": [
+        "2d/3deg",
+        "2d/10deg",
+        "5d/3deg",
+        "5d/10deg"
+      ],
+      "epochs": null,
+      "fitted_parameters": 19,
+      "folds": {
+        "18": {
+          "at_cap": false,
+          "cap": 0.95,
+          "n": 0.0048,
+          "nu": [
+            6.355e-09,
+            4.281e-09,
+            0.0048,
+            1.229e-08,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_channel": "5d/3deg",
+          "train": [
+            "13N",
+            "14N",
+            "19N"
+          ]
+        },
+        "19": {
+          "at_cap": false,
+          "cap": 0.95,
+          "n": 0.0212,
+          "nu": [
+            7.636e-09,
+            6.765e-09,
+            0.0212,
+            7.8e-08,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_channel": "5d/3deg",
+          "train": [
+            "13N",
+            "14N",
+            "18N"
+          ]
+        }
+      },
+      "held_out_nll": -66.158,
+      "in_sample": 32.1317,
+      "lr": 0.0003,
+      "n_hat": 0.013,
+      "name": "champion__short__folds-18-19",
+      "nu": [
+        6.995e-09,
+        5.523e-09,
+        0.013,
+        4.514e-08,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "question": "do the two shortest timescales carry it on their own?",
+      "run_tag": "1582dcca57",
+      "same_fingerprint": true,
+      "seconds": 13.7299,
+      "seed": 42,
+      "wings": {
+        "18N": {
+          "events": 1138,
+          "from_base": 1052.9292,
+          "from_history": 5.3678,
+          "ks": 0.0618,
+          "ks_p": 0.0003226,
+          "nll": -54.7852,
+          "predicted": 1058.2969
+        },
+        "19N": {
+          "events": 1590,
+          "from_base": 1441.7627,
+          "from_history": 33.3239,
+          "ks": 0.0552,
+          "ks_p": 0.000117,
+          "nll": -77.5309,
+          "predicted": 1475.0866
+        }
+      }
+    },
+    "film/bank": {
+      "arm": "bank",
+      "base": "film",
+      "channels": [
+        "2d/3deg",
+        "2d/10deg",
+        "5d/3deg",
+        "5d/10deg",
+        "15d/3deg",
+        "15d/10deg",
+        "60d/3deg",
+        "60d/10deg"
+      ],
+      "epochs": 50,
+      "fitted_parameters": 906,
+      "folds": {
+        "18": {
+          "at_cap": false,
+          "cap": 0.95,
+          "n": 0.008,
+          "nu": [
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001
+          ],
+          "top_channel": "60d/3deg",
+          "train": [
+            "13N",
+            "14N",
+            "19N"
+          ]
+        },
+        "19": {
+          "at_cap": false,
+          "cap": 0.95,
+          "n": 0.008,
+          "nu": [
+            0.0009783,
+            0.0009811,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001,
+            0.001
+          ],
+          "top_channel": "60d/10deg",
+          "train": [
+            "13N",
+            "14N",
+            "18N"
+          ]
+        }
+      },
+      "held_out_nll": -54.1394,
+      "in_sample": 28.4054,
+      "lr": 0.0003,
+      "n_hat": 0.008,
+      "name": "film__bank__folds-18-19",
+      "nu": [
+        0.0009912,
+        0.0009927,
+        0.001,
+        0.001,
+        0.001,
+        0.001,
+        0.001,
+        0.001
+      ],
+      "question": "does the whole bank buy anything the base cannot already do?",
+      "run_tag": "e9a411d592",
+      "same_fingerprint": true,
+      "seconds": 60.1184,
+      "seed": 42,
+      "wings": {
+        "18N": {
+          "events": 1138,
+          "from_base": 1048.2316,
+          "from_history": 8.6415,
+          "ks": 0.0743,
+          "ks_p": 6.513e-06,
+          "nll": -51.411,
+          "predicted": 1056.8731
+        },
+        "19N": {
+          "events": 1590,
+          "from_base": 1389.7849,
+          "from_history": 12.0465,
+          "ks": 0.1107,
+          "ks_p": 1.935e-17,
+          "nll": -56.8678,
+          "predicted": 1401.8313
+        }
+      }
+    },
+    "film/nohist": {
+      "arm": "nohist",
+      "base": "film",
+      "channels": [],
+      "epochs": 45,
+      "fitted_parameters": 898,
+      "folds": {
+        "18": {
+          "at_cap": false,
+          "cap": 0.95,
+          "n": 0.0,
+          "nu": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_channel": null,
+          "train": [
+            "13N",
+            "14N",
+            "19N"
+          ]
+        },
+        "19": {
+          "at_cap": false,
+          "cap": 0.95,
+          "n": 0.0,
+          "nu": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top_channel": null,
+          "train": [
+            "13N",
+            "14N",
+            "18N"
+          ]
+        }
+      },
+      "held_out_nll": -52.7448,
+      "in_sample": 28.1113,
+      "lr": 0.0003,
+      "n_hat": 0.0,
+      "name": "film__nohist__folds-18-19",
+      "nu": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "question": "the base alone — the row everything else is nested inside",
+      "run_tag": "a2234a0737",
+      "same_fingerprint": true,
+      "seconds": 58.027,
+      "seed": 42,
+      "wings": {
+        "18N": {
+          "events": 1138,
+          "from_base": 1064.626,
+          "from_history": 0.0,
+          "ks": 0.0732,
+          "ks_p": 9.549e-06,
+          "nll": -51.2019,
+          "predicted": 1064.626
+        },
+        "19N": {
+          "events": 1590,
+          "from_base": 1398.9621,
+          "from_history": 0.0,
+          "ks": 0.1175,
+          "ks_p": 1.383e-19,
+          "nll": -54.2877,
+          "predicted": 1398.9621
+        }
+      }
+    }
+  },
+  "parametric": {
+    "baseline": {
+      "fitted_parameters": 10,
+      "held_out_nll": -41.7489,
+      "in_sample_nll": -33.1084,
+      "same_fingerprint": true
+    },
+    "gate-tanh_x__profile-asymmetric__shift-from_amplitude_1p__width-instantaneous": {
+      "fitted_parameters": 15,
+      "held_out_nll": -65.9963,
+      "in_sample_nll": -41.4051,
+      "same_fingerprint": true
+    }
+  },
+  "printed": {
+    "arm_winners_cell85": {
+      "champion": {
+        "best_ks": "bank",
+        "best_nll": "short",
+        "metrics": "DISAGREE",
+        "outside_floor": "['bank (hurt)']"
+      },
+      "film": {
+        "best_ks": "bank",
+        "best_nll": "bank",
+        "metrics": "agree",
+        "outside_floor": "['bank (helped)']"
+      }
+    },
+    "arrow_of_time_cell71": {
+      "backward_n_per_fold": {
+        "18": 0.4248,
+        "19": 0.3945
+      },
+      "forward_n_per_fold": {
+        "18": 0.4428,
+        "19": 0.4405
+      },
+      "null_draws": 16,
+      "null_mean": -0.1724,
+      "null_sd": 0.7144,
+      "per_wing": {
+        "18N": {
+          "backward": 0.7025,
+          "forward": 1.2267,
+          "statistic": 0.5242
+        },
+        "19N": {
+          "backward": 6.7727,
+          "forward": 5.6568,
+          "statistic": -1.1159
+        }
+      },
+      "real_mean": -0.2958,
+      "real_outside_2sd": 0,
+      "simulated_mean": 0.3774,
+      "simulated_n": 0.15,
+      "simulated_wings": 2
+    },
+    "board_cell78": {
+      "degenerate_gap": -9.156,
+      "degenerate_gap_se": 4.9824,
+      "four_way": {
+        "champion": "below the floor, and negative",
+        "film": "above the floor"
+      },
+      "not_identified": [
+        "film/bank"
+      ]
+    },
+    "cap_flags_cell59": {
+      "cap": 0.95,
+      "pressing": {
+        "champion/bank": 0.8687
+      }
+    },
+    "leak_cell91": {
+      "cap": 50.0,
+      "leak": 127.9168,
+      "leaky": -186.1518,
+      "n": 1.0087,
+      "panel_c_turnover_n": 0.88,
+      "strict": -58.2349,
+      "times_week4": 66,
+      "times_week5": 28,
+      "week4": 1.94,
+      "week5": 4.5716
+    },
+    "mass_below_critical_cell81": {
+      "champion": {
+        "hi_pct": 71.09,
+        "lo_pct": 26.28,
+        "plane_pct": 52.9,
+        "share_pct": 48.69
+      },
+      "film": {
+        "hi_pct": 1.4,
+        "lo_pct": 0.29,
+        "plane_pct": 41.3,
+        "share_pct": 0.85
+      }
+    },
+    "mesh_vs_exact_cell46": {
+      "events": 1590,
+      "events_error": 1.1,
+      "n": 0.16,
+      "nats_per_hemicycle_year": 0.067,
+      "ratios": [
+        0.998,
+        1.012,
+        0.973,
+        0.976,
+        1.0,
+        0.999,
+        1.002,
+        1.002
+      ],
+      "worst_channel": "5d/3deg",
+      "worst_ratio": 0.973
+    },
+    "plausibility_cell96": {
+      "champion_base": {
+        "accepted": 0.09,
+        "centroid_model": 15.365,
+        "centroid_obs": 15.182,
+        "observed": 1138.0,
+        "predicted": 1057.929,
+        "simulated": 1100.0,
+        "spread_model": 7.184,
+        "spread_obs": 6.695
+      },
+      "history": {
+        "centroid_gen": 38.068,
+        "centroid_obs": 15.182,
+        "from_base": 71.166,
+        "from_history": 1019.27,
+        "gap_gen_days": 1.749,
+        "gap_obs_days": 1.772,
+        "generated": 1095.0,
+        "n": 0.95,
+        "observed": 1138.0,
+        "predicted": 1090.437,
+        "seconds": 1.818,
+        "spread_gen": 13.93,
+        "spread_obs": 6.695
+      },
+      "wing": "18N"
+    },
+    "readings_cell87": {
+      "arrow": {
+        "null_mean": -0.1724,
+        "null_sd": 0.7144,
+        "statistic": -0.2958
+      },
+      "arrow_verdict": "no arrow",
+      "four_way_cell": "cell 4: the gain is larger on the flexible base, the one outcome to distrust. Check the epoch budget and the seed first",
+      "short_share_pct": 0.0,
+      "two_bases": {
+        "champion": {
+          "floor": 3.7969,
+          "gain": -7.7614,
+          "se": 3.7969,
+          "verdict": "NO DETECTION"
+        },
+        "film": {
+          "floor": 1.1855,
+          "gain": 1.3946,
+          "se": 1.1855,
+          "verdict": "resolved"
+        }
+      }
+    },
+    "ties_cell77": {
+      "catalog_zero_gaps_pct": 16.4,
+      "frozen_nohist_fold18_nu": {
+        "15d/10deg": {
+          "as_recorded": 0.0,
+          "ties_jittered": 0.0
+        },
+        "15d/3deg": {
+          "as_recorded": 0.0,
+          "ties_jittered": 0.0
+        },
+        "2d/10deg": {
+          "as_recorded": 0.0,
+          "ties_jittered": 0.0
+        },
+        "2d/3deg": {
+          "as_recorded": 0.0,
+          "ties_jittered": 0.0046
+        },
+        "5d/10deg": {
+          "as_recorded": 0.0,
+          "ties_jittered": 0.0
+        },
+        "5d/3deg": {
+          "as_recorded": 0.0,
+          "ties_jittered": 0.0
+        },
+        "60d/10deg": {
+          "as_recorded": 0.0,
+          "ties_jittered": 0.0
+        },
+        "60d/3deg": {
+          "as_recorded": 0.4399,
+          "ties_jittered": 0.4841
+        }
+      },
+      "gaps_half_day_or_less_pct": {
+        "18N": 20.5,
+        "19N": 25.3
+      },
+      "short_share_pct": {
+        "as_recorded": 0.0,
+        "ties_jittered": 0.9
+      },
+      "total_n": {
+        "as_recorded": 0.4399,
+        "survives_pct": 111.1,
+        "ties_jittered": 0.4887
+      }
+    }
+  },
+  "profile": "taste",
+  "protocol_fingerprint": {
+    "digest": "b3fd0f05fc5b",
+    "recipe": {
+      "analysis_set": [
+        12,
+        23,
+        30.0
+      ],
+      "compensator": "analytic",
+      "domain": [
+        0.0,
+        60.0
+      ],
+      "ell_deg": [
+        3.0,
+        10.0
+      ],
+      "folds": [
+        18,
+        19
+      ],
+      "gauge": [
+        1.0,
+        1.0,
+        15.0
+      ],
+      "headline_amplitude": "area record",
+      "history_scope": "same-hemisphere, development-set only",
+      "mesh": [
+        201,
+        241
+      ],
+      "profile": "taste",
+      "strictly_past": true,
+      "tau_days": [
+        2.0,
+        5.0,
+        15.0,
+        60.0
+      ],
+      "window": [
+        -6.0,
+        11.0
+      ],
+      "wings": [
+        "13N",
+        "14N",
+        "18N",
+        "19N"
+      ],
+      "withheld": [
+        16,
+        20,
+        22
+      ]
+    }
+  }
+}

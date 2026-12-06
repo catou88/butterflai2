@@ -21,6 +21,7 @@ const W2 = join(REPO, "submissions/weeks/week_02");
 const W3 = join(REPO, "submissions/weeks/week_03");
 const W4 = join(REPO, "submissions/weeks/week_04");
 const W5 = join(REPO, "submissions/weeks/week_05");
+const W6 = join(REPO, "submissions/weeks/week_06");
 const failures = [];
 const fail = (msg) => failures.push(msg);
 
@@ -35,6 +36,8 @@ const sources = [
   join(REPO, "weeks/week_04/README.md"),
   join(W5, "REPORT.md"),
   join(REPO, "weeks/week_05/README.md"),
+  join(W6, "REPORT.md"),
+  join(REPO, "weeks/week_06/README.md"),
   join(REPO, "README.md"),
   join(REPO, "data/README.md"),
   join(REPO, "weeks/week_01/README.md"),
@@ -56,6 +59,9 @@ const metrics5 = JSON.parse(readFileSync(join(W5, "metrics.json"), "utf8"));
 const report5 = readFileSync(join(W5, "REPORT.md"), "utf8");
 const pub5 = join(SITE, "public/data/week05");
 const amps5 = JSON.parse(readFileSync(join(pub5, "amplitudes.json"), "utf8"));
+const metrics6 = JSON.parse(readFileSync(join(W6, "metrics.json"), "utf8"));
+const report6 = readFileSync(join(W6, "REPORT.md"), "utf8");
+const pub6 = join(SITE, "public/data/week06");
 
 const metricStrings = new Set();
 const addNumber = (v) => {
@@ -70,10 +76,11 @@ walk(metrics2);
 walk(metrics3);
 walk(metrics4);
 walk(metrics5);
+walk(metrics6);
 
 const notebookText = (path) =>
   JSON.parse(readFileSync(path, "utf8")).cells.map((c) => [].concat(c.source).join("")).join("\n");
-const notebooks = [join(W1, "01_counting_process.ipynb"), join(W2, "02_rate_1d.ipynb"), join(W3, "03_latent_belt.ipynb"), join(W4, "04_scoreboard1.ipynb"), join(W5, "05_neural_fields.ipynb")].map(notebookText);
+const notebooks = [join(W1, "01_counting_process.ipynb"), join(W2, "02_rate_1d.ipynb"), join(W3, "03_latent_belt.ipynb"), join(W4, "04_scoreboard1.ipynb"), join(W5, "05_neural_fields.ipynb"), join(W6, "06_memory.ipynb")].map(notebookText);
 const corpus = [...sources.map((p) => readFileSync(p, "utf8")), ...notebooks].join("\n").replace(/[–−]/g, "-");
 
 // ---------- 1. prose numbers ----------
@@ -162,6 +169,11 @@ const { derived5, seedSummary, scaler, seedRuns, row: row5, NEURAL, CHAMPION, MY
 const W5NAME = "week_05/REPORT.md";
 for (const [key, { text }] of Object.entries(derived5(metrics5, amps5))) expect(`week 5 ${key}`, text, report5, W5NAME);
 for (const n of NEURAL) for (const [key, { text }] of Object.entries(seedSummary(metrics5, n))) expect(`week 5 ${n} ${key}`, text, report5, W5NAME);
+
+const { derived6, boardRows, BOARD_ORDER, run: run6 } = await import("../src/data/week6.ts");
+const W6NAME = "week_06/REPORT.md";
+for (const [key, { text }] of Object.entries(derived6(metrics6))) expect(`week 6 ${key}`, text, report6, W6NAME);
+for (const row of boardRows(metrics6)) for (const [key, text] of Object.entries(row.cells)) if (text !== "—") expect(`week 6 board ${row.base}/${row.arm} ${key}`, text, report6, W6NAME);
 
 // ---------- 3. assets ----------
 const pub = join(SITE, "public/data/week01");
@@ -268,6 +280,33 @@ if (!metrics5.results.every((r) => r.same_fingerprint)) fail("week 5: a result w
 }
 for (const f of ["fig1_data_champion", "fig2_torch_likelihood", "fig3_warm_start", "fig4_unconditional", "fig5_stopping", "fig6_conditioning", "fig7_conditional_field", "fig8_board", "fig9_cycle18", "fig10_fields", "fig11_seeds"]) {
   if (!existsSync(join(pub5, `${f}.png`))) fail(`missing week 5 figure ${f}.png`);
+}
+// Week 6: metrics copied verbatim; the board and the history runs it is built from agree.
+if (readFileSync(join(pub6, "metrics.json"), "utf8") !== readFileSync(join(W6, "metrics.json"), "utf8")) fail("public week06/metrics.json differs from submissions/weeks/week_06/metrics.json — run npm run extract");
+if (!Object.values(metrics6.history_runs).every((r) => r.same_fingerprint)) fail("week 6: a history run was scored with a different protocol fingerprint");
+if (metrics6.board.length !== BOARD_ORDER.length) fail(`week 6 board has ${metrics6.board.length} rows; the page shows ${BOARD_ORDER.length}`);
+for (const [base, arm] of BOARD_ORDER) {
+  const b = metrics6.board.find((x) => x.base === base && x.arm === arm);
+  const r = run6(metrics6, base, arm);
+  const own = run6(metrics6, base, "nohist");
+  audited++;
+  if (Math.abs(b.held_out_nll - r.held_out_nll) > 5e-5) fail(`week 6 ${base}/${arm}: board NLL ${b.held_out_nll} differs from its run ${r.held_out_nll}`);
+  // Δ is the gain over the same base's no-history row, and the per-wing gains the readings chart draws average to it.
+  if (arm !== "nohist") {
+    audited++;
+    if (Math.abs(b.delta - (r.held_out_nll - own.held_out_nll) * -1) > 2e-4) fail(`week 6 ${base}/${arm}: Δ ${b.delta} is not its base's NLL minus its own`);
+    const gains = Object.values(b.per_wing_gain);
+    audited++;
+    if (Math.abs(gains.reduce((a, g) => a + g, 0) / gains.length - b.delta) > 2e-4) fail(`week 6 ${base}/${arm}: per-wing gains do not average to Δ`);
+  }
+  // The arm inspector splits each wing's expected count into base and history; the parts must add up.
+  for (const [w, s] of Object.entries(r.wings)) {
+    audited++;
+    if (Math.abs(s.from_base + s.from_history - s.predicted) > 1e-3) fail(`week 6 ${base}/${arm} ${w}: base + history ≠ predicted`);
+  }
+}
+for (const f of ["fig1_data_bases", "fig2_mechanisms", "fig3_history_field", "fig4_compensator", "fig5_pair_counts", "fig6_arrow", "fig7_four_readings", "fig8_two_bases", "fig9_residuals", "fig10_board", "fig11_readings", "fig12_leak", "fig13_generated", "fig14_longitude"]) {
+  if (!existsSync(join(pub6, `${f}.png`))) fail(`missing week 6 figure ${f}.png`);
 }
 for (const f of ["fig1_aligned_butterfly", "fig2_field_emission", "fig2b_mesh_refinement", "fig3_intensity_surface", "fig4_real_vs_simulated", "fig5_heldout", "fig6_width_scaling"]) {
   if (!existsSync(join(pub3, `${f}.png`))) fail(`missing week 3 figure ${f}.png`);

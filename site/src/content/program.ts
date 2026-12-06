@@ -64,7 +64,7 @@ export const WEEKS: WeekInfo[] = [
     title: "Does emergence have memory?",
     deliverable: "Ablation: does knowing recent emergences improve held-out likelihood?",
     topic: "History features · shared cause vs direct triggering",
-    status: "stub",
+    status: "full",
     homework: "Tasks 56–67",
   },
   {
@@ -113,5 +113,6 @@ export const LINKS = {
   forkWeek3: "https://github.com/catou88/butterflai2/tree/main/submissions/weeks/week_03",
   forkWeek4: "https://github.com/catou88/butterflai2/tree/main/submissions/weeks/week_04",
   forkWeek5: "https://github.com/catou88/butterflai2/tree/main/submissions/weeks/week_05",
+  forkWeek6: "https://github.com/catou88/butterflai2/tree/main/submissions/weeks/week_06",
   profile: "https://github.com/catou88",
 };

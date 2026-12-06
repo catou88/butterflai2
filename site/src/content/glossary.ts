@@ -217,6 +217,42 @@ export const GLOSSARY = {
     term: "taste profile",
     def: "The notebook's small CPU setting: 4 northern wings, a width-16 network, 300 epochs and two scored folds. The full profile needs a GPU.",
   },
+  sharedCause: {
+    term: "Shared cause",
+    def: "Groups cluster because one hidden source favours some places and times. No group affects another. In statistics this is a Cox-like process.",
+  },
+  triggering: {
+    term: "Triggering",
+    def: "Each emergence raises the rate nearby for a while, so one group makes the next more likely. In statistics this is a self-exciting (Hawkes-like) process.",
+  },
+  historyTerm: {
+    term: "History term",
+    def: "Extra rate added to the model from recent nearby emergences. Each past event adds a bump that fades with time and with distance in latitude.",
+  },
+  channel: {
+    term: "Channel",
+    def: "One fading bump shape in the history term: a timescale (2, 5, 15 or 60 days) and a latitude width (3° or 10°). Eight channels in all, each with its own coefficient ν.",
+  },
+  branching: {
+    term: "Branching ratio n",
+    def: "The mean number of direct offspring per event in the history term. Near 1, almost every event is explained by earlier ones. It is capped at 0.95 here.",
+  },
+  arrow: {
+    term: "Arrow of time",
+    def: "Triggering only works forwards: a parent comes before its children. So a history term should help more forwards than backwards. A shared cause with no memory gives no difference.",
+  },
+  floor: {
+    term: "Resolution floor",
+    def: "The smallest gain that counts. Here it is the larger of the paired standard error and the seed spread, fixed before any comparison. A gain inside it is no detection.",
+  },
+  nested: {
+    term: "Nested arm",
+    def: "A history arm is its base plus history coefficients. Set every coefficient to zero and the base comes back exactly, so the arm is compared only with its own base.",
+  },
+  nest: {
+    term: "Active nest",
+    def: "A patch of the Sun, compact in longitude, where many sunspot groups emerge. The physics literature reads nests as a shared source below the surface.",
+  },
 } as const;
 
 export type GlossaryKey = keyof typeof GLOSSARY;

@@ -480,3 +480,37 @@ small.muted { color: var(--muted); font-size: .8em; }
 @media (max-width: 560px) {
   .as-readout dl { grid-template-columns: 1fr; }
 }
+
+/* ---------- Week 6 ---------- */
+.rb-zero { stroke: rgba(241, 233, 218, .5); }
+.rb-band { fill: rgba(241, 233, 218, .09); }
+.rb-band-alt { fill: none; stroke: var(--violet); stroke-dasharray: 3 3; stroke-opacity: .7; }
+.rb-span { stroke-width: 2; stroke-opacity: .4; }
+.rb-mean { stroke: var(--bg); stroke-width: 1.5; transition: fill .3s; }
+.rb-wing { fill: var(--muted); font: 10px var(--font-mono); }
+.rb-num { fill: var(--muted); }
+.arm-picker { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.chip-btn.arm { min-width: 0; padding: .4rem .65rem; }
+.chip-btn.arm[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1a0d03; }
+.chip-btn.arm.leak[aria-pressed="true"] { background: var(--halpha); border-color: var(--halpha); color: #fff; }
+.arm-panels { display: grid; gap: 24px; }
+.arm-title { fill: var(--ink-2); font: 500 11.5px var(--font-mono); }
+.arm-bar { fill: var(--violet); }
+.arm-bar.wide { fill: var(--violet); fill-opacity: .55; }
+.arm-bar.leak { fill: var(--halpha); }
+.arm-bar.wide.leak { fill-opacity: .55; }
+.arm-off { fill: var(--line); }
+.arm-start { stroke: var(--gold); stroke-dasharray: 4 3; }
+.arm-start-text { fill: var(--gold); font: 10.5px var(--font-mono); }
+.arm-empty { fill: var(--muted); font: 12px var(--font-mono); }
+.arm-base { fill: var(--north); fill-opacity: .85; }
+.arm-hist { fill: var(--violet); fill-opacity: .85; }
+.arm-hist.leak { fill: var(--halpha); }
+.arm-obs { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 2; }
+.arm-val { fill: var(--ink-2); font: 10.5px var(--font-mono); }
+.k-base { fill: var(--north); }
+.k-hist { fill: var(--violet); }
+table.ruler td.down { color: var(--halpha); }
+table.ruler tr.base-row td { color: var(--ink); }
+table.board6 { min-width: 760px; }
+.cannot-num { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-right: .6rem; border-radius: 50%; border: 1px solid rgba(255, 138, 31, .45); font: 600 .78rem var(--font-mono); color: var(--gold); vertical-align: 2px; }
