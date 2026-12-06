@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { Toggle, useWidth } from "./chartKit";
+import { useJson } from "../data/load";
+import { loadYear } from "./sunClock";
 
-// Three schematic diagrams for the Week 1 steps: the clock of each wing, the amplitude of a wing, and the
-// negative log-likelihood. The shapes are illustrative. They are not the catalog values.
+// Diagrams for the Week 1 steps. Three are schematic (the clock of each wing, the amplitude of a wing, and
+// the negative log-likelihood): their shapes are illustrative, not catalog values. The staircase diagram
+// (step 9) uses real catalog data.
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 const C = { a: "var(--north)", b: "var(--south)", ink: "var(--ink)", muted: "var(--muted)", grid: "#1d1a26", gold: "var(--gold)" };
@@ -607,6 +610,350 @@ export function NllDiagram() {
         <div>
           <dt>Cost −log p</dt>
           <dd className={Number.isFinite(cost) ? "hot" : "inf"}>{Number.isFinite(cost) ? `${cost.toFixed(2)} nats` : "∞"}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+/* ── Step 9: groups appear, the staircase steps up ──────────────────────── */
+
+// Real data: the north wing of cycle 23, from the event table (butterfly.json), and the position of each
+// group on its first day, from the daily rows (sun/YYYY.json). The window is 60 days near the peak of
+// the wing, so that each step is visible. The disk is drawn with the Sun's axis upright (B₀ = 0).
+
+const WING_CYCLE = 23;
+const WIN_START = 2001.69; // decimal year
+const WIN_DAYS = 60;
+const MS_PER_WIN_DAY = 190; // playback speed
+const DAY_YR = 1 / 365.25;
+
+interface Butterfly {
+  t: number[];
+  lat: number[];
+  cycle: number[];
+}
+
+// Decimal year of a replay day (days since 1 Jan 1878, UTC), the same convention as the event table.
+function decYear(day: number) {
+  const ms = Date.UTC(1878, 0, 1) + day * 86_400_000;
+  const y = new Date(ms).getUTCFullYear();
+  return y + (ms - Date.UTC(y, 0, 1)) / (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1));
+}
+function dateOfYear(t: number) {
+  const y = Math.floor(t);
+  return new Date(Date.UTC(y, 0, 1) + (t - y) * (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)));
+}
+const fmtDay = (t: number) => dateOfYear(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const fmtShort = (t: number) => dateOfYear(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+
+interface Ev {
+  t: number; // decimal year
+  d: number; // days since the start of the window
+  lat: number;
+  cmd: number | null; // central-meridian distance on the first day; null if no daily row matches
+}
+
+export function StaircaseDiagram() {
+  const reduce = useReducedMotion();
+  const [box, W] = useWidth<HTMLDivElement>();
+  const [ref, seen] = useDraw<HTMLDivElement>();
+  const bf = useJson<Butterfly>(1, "butterfly.json");
+  const [rows, setRows] = useState<[string, [number, number, number, number][]][] | null>(null);
+  const [day, setDay] = useState(reduce ? WIN_DAYS : 0);
+  const [playing, setPlaying] = useState(false);
+  const started = useRef(false);
+
+  useEffect(() => {
+    let live = true;
+    loadYear(Math.floor(WIN_START)).then(
+      (r) => live && setRows(r),
+      () => live && setRows([]),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // The whole wing, the events in the window, and the count before the window.
+  const data = useMemo(() => {
+    if (bf.status !== "ready") return null;
+    const { t, lat, cycle } = bf.metrics;
+    const wing: { t: number; lat: number }[] = [];
+    for (let i = 0; i < t.length; i++) if (cycle[i] === WING_CYCLE && lat[i] > 0) wing.push({ t: t[i], lat: lat[i] });
+    wing.sort((a, b) => a.t - b.t);
+    const end = WIN_START + WIN_DAYS * DAY_YR;
+    const first = (rows ?? []).map(([, r]) => r[0]).map(([d, la, cmd]) => ({ t: decYear(d), la, cmd }));
+    const win: Ev[] = wing
+      .filter((e) => e.t >= WIN_START && e.t < end)
+      .map((e) => {
+        const m = first.find((f) => Math.abs(f.t - e.t) < 2e-4 && Math.abs(f.la - e.lat) < 0.06);
+        return { t: e.t, d: (e.t - WIN_START) / DAY_YR, lat: e.lat, cmd: m ? m.cmd : null };
+      });
+    const before = wing.filter((e) => e.t < WIN_START).length;
+    return { wing, win, before };
+  }, [bf, rows]);
+
+  // Play once when the diagram comes into view.
+  useEffect(() => {
+    if (!seen || reduce || started.current || !data || !rows) return;
+    started.current = true;
+    setDay(0);
+    setPlaying(true);
+  }, [seen, reduce, data, rows]);
+
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = (now - last) / MS_PER_WIN_DAY;
+      last = now;
+      let stop = false;
+      setDay((d) => {
+        const n = d + dt;
+        if (n >= WIN_DAYS) stop = true;
+        return Math.min(WIN_DAYS, n);
+      });
+      if (stop) setPlaying(false);
+      else raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+
+  const wide = W >= 720;
+  const D = wide ? 250 : Math.min(W, 260); // disk box
+  const RW = wide ? W - D - 40 : W; // width of the staircase panels
+  const R = D / 2 - 14;
+
+  if (!data) {
+    return (
+      <div className="diagram" ref={box}>
+        <p className="chart-hint">{bf.status === "error" ? "The event table did not load." : "Loading the event table…"}</p>
+      </div>
+    );
+  }
+
+  const { wing, win, before } = data;
+  const shown = win.filter((e) => e.d <= day);
+  const n = shown.length;
+  const lastE = shown[n - 1];
+  const prevE = shown[n - 2];
+  const gapDays = lastE && prevE ? lastE.d - prevE.d : null;
+  const fresh = (e: Ev) => day - e.d < 2.5; // drawn bright for two and a half days after it appears
+
+  // Panel 1: the window.
+  const H1 = 230;
+  const M1 = { top: 30, right: 14, bottom: 40, left: 46 };
+  const xw = lin(0, WIN_DAYS, M1.left, RW - M1.right);
+  const yw = lin(before, before + win.length, H1 - M1.bottom, M1.top);
+  let d1 = `M${xw(0)},${yw(before)}`;
+  shown.forEach((e, i) => {
+    d1 += `H${xw(e.d).toFixed(1)}V${yw(before + i + 1).toFixed(1)}`;
+  });
+  d1 += `H${xw(day).toFixed(1)}`;
+  const tickDays = RW < 480 ? [0, 30, 60] : [0, 15, 30, 45, 60];
+
+  // Panel 2: the whole wing, with the window marked.
+  const H2 = 120;
+  const M2 = { top: 26, right: 14, bottom: 28, left: 46 };
+  const t0 = wing[0].t;
+  const t1 = wing[wing.length - 1].t;
+  const xa = lin(t0, t1, M2.left, RW - M2.right);
+  const ya = lin(0, wing.length, H2 - M2.bottom, M2.top);
+  const d2 = pathOf(wing.flatMap((e, i) => [[xa(e.t), ya(i)], [xa(e.t), ya(i + 1)]] as [number, number][]));
+  const nowT = WIN_START + day * DAY_YR;
+  const years = range(Math.ceil(t0), Math.floor(t1), Math.floor(t1) - Math.ceil(t0) + 1).filter((y) => y % 2 === 0);
+
+  const toggle = () => {
+    if (playing) setPlaying(false);
+    else {
+      if (day >= WIN_DAYS) setDay(0);
+      setPlaying(true);
+    }
+  };
+
+  return (
+    <div className="diagram" ref={box}>
+      <div className="chart-controls">
+        <button type="button" className="diag-btn" onClick={toggle} aria-label={playing ? "Pause" : day >= WIN_DAYS ? "Play again" : "Play"}>
+          {playing ? "❚❚ Pause" : day >= WIN_DAYS ? "↺ Play again" : "▶ Play"}
+        </button>
+        <input
+          className="diag-range"
+          type="range"
+          min={0}
+          max={WIN_DAYS}
+          step={0.25}
+          value={day}
+          aria-label="Day in the window"
+          aria-valuetext={fmtDay(nowT)}
+          onChange={(e) => {
+            setPlaying(false);
+            setDay(Number(e.target.value));
+          }}
+        />
+        <span className="chart-hint">Real data: the north wing of cycle {WING_CYCLE}.</span>
+      </div>
+
+      <div ref={ref} className="stair-grid" style={{ gridTemplateColumns: wide ? `${D}px minmax(0, 1fr)` : "1fr" }}>
+        <svg width={D} height={D + 24} role="img" aria-label="The Sun, with each group of the north wing drawn where it was first seen" style={{ justifySelf: "center" }}>
+          <defs>
+            <radialGradient id="stair-sun" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#3a2414" />
+              <stop offset="85%" stopColor="#231509" />
+              <stop offset="100%" stopColor="#140b05" />
+            </radialGradient>
+          </defs>
+          <g transform={`translate(${D / 2},${D / 2 + 6})`}>
+            <circle r={R} fill="url(#stair-sun)" stroke="rgba(255,197,107,.35)" />
+            {[-30, -15, 0, 15, 30].map((la) => (
+              <line
+                key={la}
+                x1={-R * Math.cos(la * (Math.PI / 180))}
+                x2={R * Math.cos(la * (Math.PI / 180))}
+                y1={-R * Math.sin(la * (Math.PI / 180))}
+                y2={-R * Math.sin(la * (Math.PI / 180))}
+                stroke={la === 0 ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.1)"}
+                strokeDasharray={la === 0 ? undefined : "3 4"}
+              />
+            ))}
+            <text className="axis-title" x={R * Math.cos(Math.PI / 6) + 4} y={-R * 0.5 - 4} style={{ fontSize: 10 }}>
+              30°
+            </text>
+            <text className="axis-title" x={-R - 6} y={4} textAnchor="end">
+              E
+            </text>
+            <text className="axis-title" x={R + 6} y={4}>
+              W
+            </text>
+            <text className="axis-title" x={0} y={-R - 6} textAnchor="middle">
+              N
+            </text>
+            {win.map((e, i) => {
+              if (e.cmd === null || e.d > day) return null;
+              const r = Math.PI / 180;
+              const cx = R * Math.cos(e.lat * r) * Math.sin(e.cmd * r);
+              const cy = -R * Math.sin(e.lat * r);
+              const hot = fresh(e);
+              return (
+                <g key={i}>
+                  {hot && !reduce && (
+                    <motion.circle cx={cx} cy={cy} fill="none" stroke={C.gold} initial={{ r: 3, opacity: 0.9 }} animate={{ r: 16, opacity: 0 }} transition={{ duration: 0.9, ease: EASE }} />
+                  )}
+                  <circle cx={cx} cy={cy} r={hot ? 4 : 2.6} fill={hot ? C.gold : C.a} opacity={hot ? 1 : 0.45} />
+                </g>
+              );
+            })}
+          </g>
+          <text className="axis-title" x={D / 2} y={D + 20} textAnchor="middle">
+            {fmtDay(nowT)}
+          </text>
+        </svg>
+
+        <div className="stair-panels">
+          <svg width={RW} height={H1} role="img" aria-label="Counting staircase for the window: it steps up by one at each new group">
+            <text className="axis-title" x={M1.left} y={14}>
+              1 · Close view: {WIN_DAYS} days, one step for each group
+            </text>
+            {[before, before + Math.round(win.length / 2), before + win.length].map((v) => (
+              <g key={v} className="axis">
+                <line x1={M1.left} x2={RW - M1.right} y1={yw(v)} y2={yw(v)} stroke={C.grid} />
+                <text x={M1.left - 8} y={yw(v) + 4} textAnchor="end">
+                  {v}
+                </text>
+              </g>
+            ))}
+            {tickDays.map((v) => (
+              <g key={v} className="axis">
+                <line x1={xw(v)} x2={xw(v)} y1={H1 - M1.bottom} y2={H1 - M1.bottom + 4} stroke="var(--line)" />
+                <text x={xw(v)} y={H1 - M1.bottom + 16} textAnchor={v === 0 ? "start" : v === WIN_DAYS ? "end" : "middle"}>
+                  {fmtShort(WIN_START + v * DAY_YR)}
+                </text>
+              </g>
+            ))}
+            <line x1={M1.left} x2={RW - M1.right} y1={H1 - M1.bottom} y2={H1 - M1.bottom} stroke="var(--line)" />
+            {/* One tick under the axis for each event: the same events, as points in time. */}
+            {shown.map((e, i) => (
+              <line key={i} x1={xw(e.d)} x2={xw(e.d)} y1={H1 - M1.bottom - 7} y2={H1 - M1.bottom} stroke={fresh(e) ? C.gold : C.a} opacity={fresh(e) ? 1 : 0.6} />
+            ))}
+            <path d={d1} fill="none" stroke={C.a} strokeWidth={2} strokeLinejoin="round" />
+            {/* The last gap, on the flat part before the newest step. */}
+            {lastE && prevE && gapDays !== null && (
+              <g>
+                {gapDays > 0.01 ? (
+                  <>
+                    <line x1={xw(prevE.d)} x2={xw(lastE.d)} y1={yw(before + n - 1) + 9} y2={yw(before + n - 1) + 9} stroke={C.gold} strokeWidth={1.5} />
+                    <line x1={xw(prevE.d)} x2={xw(prevE.d)} y1={yw(before + n - 1) + 5} y2={yw(before + n - 1) + 13} stroke={C.gold} />
+                    <line x1={xw(lastE.d)} x2={xw(lastE.d)} y1={yw(before + n - 1) + 5} y2={yw(before + n - 1) + 13} stroke={C.gold} />
+                  </>
+                ) : null}
+                <text className="diag-label" x={xw(lastE.d) + 8} y={yw(before + n - 1) + 22} style={{ fill: C.gold, fontSize: 12 }}>
+                  {gapDays > 0.01 ? `g = ${gapDays.toFixed(1)} d` : "g = 0: same recorded time"}
+                </text>
+              </g>
+            )}
+            {lastE && (
+              <line x1={xw(lastE.d)} x2={xw(lastE.d)} y1={yw(before + n - 1)} y2={yw(before + n)} stroke={fresh(lastE) ? C.gold : C.a} strokeWidth={3} strokeLinecap="round" />
+            )}
+            <line x1={xw(day)} x2={xw(day)} y1={M1.top - 4} y2={H1 - M1.bottom} stroke="rgba(255,255,255,.35)" strokeDasharray="2 3" />
+            <text className="axis-title" x={RW - M1.right} y={H1 - 4} textAnchor="end">
+              calendar time t →
+            </text>
+          </svg>
+
+          <svg width={RW} height={H2} role="img" aria-label="Counting staircase for the whole wing, with the window marked">
+            <text className="axis-title" x={M2.left} y={14}>
+              2 · Whole wing: the steps merge into a curve
+            </text>
+            <rect
+              x={xa(WIN_START)}
+              width={Math.max(2, xa(WIN_START + WIN_DAYS * DAY_YR) - xa(WIN_START))}
+              y={M2.top}
+              height={H2 - M2.top - M2.bottom}
+              fill="rgba(255,197,107,.12)"
+              stroke="rgba(255,197,107,.5)"
+            />
+            {[0, wing.length].map((v) => (
+              <g key={v} className="axis">
+                <text x={M2.left - 8} y={ya(v) + 4} textAnchor="end">
+                  {v}
+                </text>
+              </g>
+            ))}
+            <path d={d2} fill="none" stroke={C.a} strokeWidth={1.4} opacity={0.85} />
+            <circle cx={xa(nowT)} cy={ya(before + n)} r={4} fill={C.gold} stroke="#07070b" strokeWidth={1.5} />
+            <line x1={M2.left} x2={RW - M2.right} y1={H2 - M2.bottom} y2={H2 - M2.bottom} stroke="var(--line)" />
+            {years.map((y) => (
+              <g key={y} className="axis">
+                <text x={xa(y)} y={H2 - M2.bottom + 15} textAnchor="middle">
+                  {y}
+                </text>
+              </g>
+            ))}
+          </svg>
+        </div>
+      </div>
+
+      <dl className="diag-read">
+        <div>
+          <dt>Date t</dt>
+          <dd>{fmtDay(nowT)}</dd>
+        </div>
+        <div>
+          <dt>Count N(t)</dt>
+          <dd className="hot">{before + n}</dd>
+        </div>
+        <div>
+          <dt>New in this window</dt>
+          <dd>
+            {n} of {win.length}
+          </dd>
+        </div>
+        <div>
+          <dt>Last gap gᵢ</dt>
+          <dd>{gapDays === null ? "–" : `${gapDays.toFixed(1)} days`}</dd>
         </div>
       </dl>
     </div>

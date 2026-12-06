@@ -51,6 +51,8 @@ export interface Week4Metrics {
     plausibility: { cycle: number; table: PlausibilityRow[] };
     count_error_percent: number;
     ks_not_rejected: number;
+    per_hemicycle: Record<string, number>; // held-out NLL of each wing, nats per hemicycle-year
+    between_hemicycle_spread: number;
   };
   printed: { model_choice: string; knobs_vs_combination: string; gaming_table: string; plausibility: string };
 }

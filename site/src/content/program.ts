@@ -70,10 +70,11 @@ export const WEEKS: WeekInfo[] = [
   {
     number: 7,
     phase: "B",
-    title: "Knowing when a model is really better",
-    deliverable: "Diagnostics that catch a model winning for the wrong reasons",
-    topic: "Metric integrity · quadrature resolution as a leak · residuals · symmetry checks",
-    status: "blank",
+    title: "Where on the Sun? Longitude as a mark",
+    deliverable: "A held-out mark likelihood for longitude, scored against the viewing window",
+    topic: "Marked point process · the viewing window as a selection function · nests, active longitudes and re-catalogued returns",
+    status: "full",
+    homework: "Tasks 68–87",
   },
   {
     number: 8,
@@ -81,7 +82,7 @@ export const WEEKS: WeekInfo[] = [
     title: "Scoreboard 2",
     deliverable: "Best model overall, revealed on withheld cycles",
     topic: "Experimentation and competition",
-    status: "blank",
+    status: "full",
   },
 ];
 

@@ -129,6 +129,35 @@ export function fieldStages(m: Week5Metrics): FieldStage[] {
 // "   champion            -1.706 yr per unit log A"
 export const championSlope = (m: Week5Metrics) => grab(m.printed.field_diagnostics, /champion\s+(-?[\d.]+) yr per unit log A/, "the champion's timing slope");
 
+// Task 51's budget table: "concat  log A and hemisphere …  training  -51.0097 · cycle 13   -9.5551 at   12 epochs".
+// Each variant's training NLL on the budget wings, its best cycle-13 score, and the budget read from it.
+export interface BudgetRun {
+  variant: Neural;
+  training: number;
+  watched: number;
+  epochs: number;
+}
+export function budgetRuns(m: Week5Metrics): BudgetRun[] {
+  const out: BudgetRun[] = [];
+  for (const line of m.printed.learning_rate_and_budgets.split("\n")) {
+    const hit = /^(none|concat|film)\s.*training\s+(-?[\d.]+) · cycle 13\s+(-?[\d.]+) at\s+(\d+) epochs/.exec(line);
+    if (hit) out.push({ variant: hit[1] as Neural, training: Number(hit[2]), watched: Number(hit[3]), epochs: Number(hit[4]) });
+  }
+  if (out.length !== 3) throw new Error(`metrics.json: expected 3 budget rows, parsed ${out.length}`);
+  return out;
+}
+
+// Figure 7's printout: "19N: observed  1590 events · network expects   1490.9".
+export function chosenCounts(m: Week5Metrics): { wing: string; observed: number; expected: number }[] {
+  const out: { wing: string; observed: number; expected: number }[] = [];
+  for (const line of m.printed.chosen_field_counts.split("\n")) {
+    const hit = /^(\d+[NS]): observed\s+(\d+) events · network expects\s+([\d.]+)/.exec(line);
+    if (hit) out.push({ wing: hit[1], observed: Number(hit[2]), expected: Number(hit[3]) });
+  }
+  if (out.length !== 2) throw new Error(`metrics.json: expected 2 chosen-field counts, parsed ${out.length}`);
+  return out;
+}
+
 // ---------- formatted values ----------
 
 interface Derived {

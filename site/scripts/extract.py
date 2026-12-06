@@ -82,7 +82,29 @@ WEEKS = {
         96: "fig13_generated.png",
         98: "fig14_longitude.png",
     }),
+    7: ("07_longitude.ipynb", {
+        54: "fig1_strobe.png",
+        62: "fig2_rotation.png",
+        65: "fig3_aperture.png",
+        73: "fig4_colocation_null.png",
+        76: "fig5_residual.png",
+        87: "fig6_gauge.png",
+        91: "fig7_active_longitude.png",
+        96: "fig8_variants.png",
+        99: "fig9_mark_map.png",
+        104: "fig10_bracket.png",
+        109: "fig11_leaks.png",
+        113: "fig12_generated.png",
+        115: "fig13_week.png",
+        123: "fig14_lag_profile.png",
+        129: "fig15_arrow.png",
+        132: "fig16_pooling.png",
+        142: "fig17_mechanism.png",
+    }),
 }
+
+# Weeks whose submission has no metrics.json: the page quotes REPORT.md and the notebook outputs only.
+NO_METRICS = {7}
 
 # Week 5: the notebook cell that prints each wing's area-record amplitude (Task 50). metrics.json
 # does not store these, and the site draws them, so they are read from that cell's printed table.
@@ -155,7 +177,9 @@ def copy_week(week: int, drop: tuple = ()) -> dict:
     src = REPO / "submissions" / "weeks" / f"week_{week:02d}"
     out = SITE / "public" / "data" / f"week{week:02d}"
     out.mkdir(parents=True, exist_ok=True)
-    if drop:
+    if week in NO_METRICS:
+        pass
+    elif drop:
         metrics = json.loads((src / "metrics.json").read_text())
         kept = {k: v for k, v in metrics.items() if k not in drop}
         (out / "metrics.json").write_text(json.dumps(kept, separators=(",", ":")))
@@ -169,6 +193,9 @@ def copy_week(week: int, drop: tuple = ()) -> dict:
         if len(pngs) != 1:
             raise SystemExit(f"week {week} cell {index}: expected 1 figure, found {len(pngs)}")
         (out / name).write_bytes(base64.b64decode(pngs[0]))
+    if week in NO_METRICS:
+        print(f"week {week}: no metrics.json (by design); wrote {len(figures)} figures to {out}")
+        return {}
     print(f"week {week}: wrote metrics.json and {len(figures)} figures to {out}")
     return json.loads((src / "metrics.json").read_text())
 
@@ -343,6 +370,7 @@ def main() -> None:
     copy_week(5)
     week5_extras()
     copy_week(6)
+    copy_week(7)
 
 
 if __name__ == "__main__":

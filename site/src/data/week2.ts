@@ -43,6 +43,17 @@ export interface Week2Metrics {
   plausibility_correlations: { peak: number; count_amplitude: number; width_amplitude: number };
   peak_difference_sd_years: number;
   fits: Fit[];
+  // Fields read by the Week 2 page and its diagrams (Tasks 12, 15, 16 and 18).
+  count_identity_max_abs_error: number;
+  optimizer_development_max_start_nll_spread: number;
+  mesh_refinement_ratio_last_four: number[];
+  tied_gap_fraction_median: number;
+  pooled_gap_mean: Record<string, number>;
+  peak_difference_mean_years: number;
+  broken_fit: { log10_scale_increase: number; expected_count: string };
+  wrong_window_records: { fit: string; integration_span: string; k: number; s_peak: number; width: number; count_in_true_window: number }[];
+  profile_records: Record<"19N" | "13N", { s_onset: number; nll: number; k: number; theta: number; s_peak: number; width: number }[]>;
+  profile_comparison: { quantity: string; across_hemicycles: number; "ridge 19N": number; "ratio 19N": number; "ridge 13N": number; "ratio 13N": number }[];
   full_notebook_execution_seconds: number;
   modeling_stage_seconds_from_task11: number;
   package_versions: Record<string, number | string>;

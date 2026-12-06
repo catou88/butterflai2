@@ -860,3 +860,44 @@ body::after {
 .diag-read dd { margin: .15rem 0 0; font: 500 1.05rem var(--font-body); color: var(--ink); font-variant-numeric: tabular-nums; }
 .diag-read dd.hot { color: var(--gold); }
 .diag-read dd.inf { color: var(--halpha); }
+
+/* Staircase diagram (Week 1, step 9) */
+.stair-grid { display: grid; gap: 1.5rem 2.5rem; align-items: start; }
+.stair-panels { display: grid; gap: .5rem; min-width: 0; }
+.diag-btn {
+  font: 500 .85rem var(--font-body); color: var(--ink); background: rgba(255,255,255,.04);
+  border: 1px solid var(--line); border-radius: 999px; padding: .4rem .95rem; cursor: pointer; min-width: 7.5rem;
+}
+.diag-btn:hover { border-color: var(--gold); }
+.diag-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.diag-range { flex: 1 1 12rem; max-width: 22rem; accent-color: var(--gold); }
+
+/* Assumptions and limits: three cards in each row on wide screens. */
+.limits-grid { display: grid; gap: 1.25rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .limits-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .limits-grid { grid-template-columns: 1fr; } }
+
+/* Questions and answers (Week 1) */
+.qa-group + .qa-group { margin-top: 2.5rem; }
+.qa-title { font-size: 1.15rem; margin-bottom: 1rem; color: var(--ink-2); }
+.qa-list { border-top: 1px solid var(--line-soft); }
+.qa { border-bottom: 1px solid var(--line-soft); }
+.qa summary {
+  list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 1rem; align-items: baseline;
+  padding: 1rem 0; font: 500 1.02rem var(--font-body); color: var(--ink);
+}
+.qa summary::-webkit-details-marker { display: none; }
+.qa summary::after { content: "+"; font: 400 1.2rem var(--font-mono); color: var(--amber); transition: transform .2s; }
+.qa[open] summary::after { transform: rotate(45deg); }
+.qa summary:hover { color: var(--gold); }
+.qa summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.qa-a { padding: 0 2.5rem 1.2rem 0; max-width: 78ch; }
+.qa-a p { max-width: none; margin: 0 0 .6rem; color: var(--ink-2); }
+.qa-a p:last-child { margin-bottom: 0; }
+
+/* Guards for narrow screens: a wide table or control scrolls inside its box, not the page. */
+.astep, .asteps, .astep-body, .astep > * { min-width: 0; }
+.astep-chart { overflow-x: auto; }
+.seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex-shrink: 0; white-space: nowrap; }

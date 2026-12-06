@@ -1,0 +1,54 @@
+/* Week 8 page only. Shared classes live in styles.css; these add what the shared classes cannot give. */
+
+/* The status box under the question: Scoreboard 2 has no notebook and no results yet. */
+.w8-status {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .4rem 1rem;
+  align-items: start;
+  max-width: 62rem;
+  margin: 1.4rem 0 1.2rem;
+  padding: 1rem 1.2rem;
+  border: 1px dashed rgba(255, 138, 31, .6);
+  border-radius: 12px;
+  background: rgba(255, 138, 31, .05);
+}
+.w8-status-k {
+  font: 600 .72rem/1.6 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--amber);
+  white-space: nowrap;
+}
+.w8-status p { margin: 0; color: var(--ink); }
+.w8-status p + p { margin-top: .4rem; color: var(--ink-2); }
+@media (max-width: 560px) { .w8-status { grid-template-columns: 1fr; } }
+
+/* "Not run yet." in a result box. */
+.w8-notrun {
+  display: inline-block;
+  padding: .1rem .55rem;
+  border: 1px dashed var(--amber);
+  border-radius: 999px;
+  font: 500 .8rem var(--font-mono);
+  color: var(--amber);
+}
+
+/* Clickable SVG groups in the Week 8 diagrams. */
+.w8-node { cursor: pointer; outline: none; }
+.w8-node:focus-visible circle, .w8-node:focus-visible rect { stroke: var(--ink); stroke-width: 2; }
+
+.w8-folds { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.w8-folds .diag-btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+
+.w8-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; margin-top: .6rem; font-size: .84rem; color: var(--ink-2); }
+.w8-legend span { display: inline-flex; align-items: center; gap: .45rem; }
+.w8-sw { display: inline-block; width: 16px; height: 12px; border-radius: 3px; }
+.w8-sw-train { background: rgba(102, 198, 228, .55); }
+.w8-sw-held { background: var(--gold); }
+.w8-sw-scored { background: var(--amber); }
+.w8-sw-sealed { background: repeating-linear-gradient(45deg, #120f18 0 3px, #6b3a24 3px 5px); border: 1px solid #a0522d; }
+.w8-sw-unused { border: 1px dashed var(--line); }
+
+/* Link to a week page at the end of a result. */
+.w8-week-link { font: 500 .85rem var(--font-mono); }

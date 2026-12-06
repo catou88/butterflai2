@@ -2,15 +2,15 @@ import { Sketch } from "../components/Sketch";
 import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { DataSnapshot, GroupTrackExample } from "../components/DataSnapshot";
+import { RateWindowDiagram, TwoYearFanoDiagram } from "../components/CountWindowDiagrams";
 import { FanoChart } from "../components/FanoChart";
-import { AmplitudeDiagram, ClockDiagram, NllDiagram } from "../components/Week1Diagrams";
+import { AmplitudeDiagram, ClockDiagram, NllDiagram, StaircaseDiagram } from "../components/Week1Diagrams";
 import { IDEA_ACCENT, IdeasFigure, type Idea } from "../components/IdeasFigure";
-import { Figure, type FigureInfo } from "../components/Figure";
+import { AnalysisStep, LimitsGrid, QaList, type QaGroup, type Step } from "../components/AnalysisKit";
 import { Reveal } from "../components/Reveal";
 import { SectionRail, type RailStep } from "../components/SectionRail";
 import { Stat } from "../components/Stat";
 import { Term } from "../components/Term";
-import { LINKS } from "../content/program";
 import { derived, PEAK_AREA_GROUPS, type DerivedValues } from "../data/derived";
 import { asset, fmt, useMetrics } from "../data/load";
 import type { Week1Metrics } from "../data/week1";
@@ -31,136 +31,9 @@ const RAIL: RailStep[] = [
   { id: "validate", label: "Method validation" },
   { id: "results", label: "Results" },
   { id: "analysis", label: "Interpretation" },
+  { id: "questions", label: "Questions and answers" },
   { id: "limits", label: "Limitations" },
 ];
-
-// A formula. `terms` explains each symbol and comes first; each line uses only symbols defined above it.
-interface EqSpec {
-  lines: ReactNode[];
-  terms: [ReactNode, ReactNode][];
-}
-
-interface Fig extends FigureInfo {
-  read: ReactNode;
-}
-
-// A diagram drawn on the page (not a notebook figure), with the same caption and reading guide.
-interface Diagram {
-  title: string;
-  caption: string;
-  node: ReactNode;
-  read: ReactNode;
-}
-
-function DiagramBox({ d }: { d: Diagram }) {
-  return (
-    <Reveal className="rfig wide">
-      <figure className="diag-fig">
-        {d.node}
-        <figcaption>
-          <b>{d.title}</b>
-          {d.caption}
-        </figcaption>
-      </figure>
-      <div className="rfig-read">
-        <h4>How to read it</h4>
-        {d.read}
-      </div>
-    </Reveal>
-  );
-}
-
-// One step of the analysis. The purpose, the method and the formula are reading text on the page. Only
-// the figure (or chart) sits in a glass box. The result closes the step.
-interface Step {
-  title: string;
-  task?: number;
-  purpose: ReactNode;
-  method: ReactNode;
-  math?: EqSpec;
-  fig?: Fig;
-  diagram?: Diagram;
-  chart?: ReactNode;
-  result: ReactNode[];
-}
-
-// One labelled row of a step. All rows share one label column, so the text of every row starts at the
-// same edge.
-function Row({ k, children }: { k: string; children: ReactNode }) {
-  return (
-    <div className="astep-row">
-      <span className="astep-k">{k}</span>
-      <div className="astep-v">{children}</div>
-    </div>
-  );
-}
-
-function FigureBox({ fig }: { fig: Fig }) {
-  return (
-    <Reveal className={`rfig${fig.wide ? " wide" : ""}`}>
-      <Figure fig={fig} />
-      <div className="rfig-read">
-        <h4>How to read it</h4>
-        {fig.read}
-      </div>
-    </Reveal>
-  );
-}
-
-function AnalysisStep({ s, n }: { s: Step; n: number }) {
-  return (
-    <article className="astep">
-      <Reveal className="astep-head">
-        <span className="astep-n" aria-hidden="true">{String(n).padStart(2, "0")}</span>
-        <div>
-          <h3>
-            <span className="sr-only">Step {n}: </span>
-            {s.title}
-          </h3>
-          {s.task && <span className="astep-task">Notebook task {s.task}</span>}
-        </div>
-      </Reveal>
-      <Reveal className="astep-body">
-        <Row k="Purpose">
-          <p>{s.purpose}</p>
-        </Row>
-        <Row k="Method">
-          <p>{s.method}</p>
-        </Row>
-        {s.math && (
-          <Row k="Variables">
-            <dl className="eq-terms">
-              {s.math.terms.map(([sym, mean], i) => (
-                <div key={i}>
-                  <dt>{sym}</dt>
-                  <dd>{mean}</dd>
-                </div>
-              ))}
-            </dl>
-          </Row>
-        )}
-        {s.math && (
-          <Row k="Formula">
-            <div className="eq" role="math">
-              {s.math.lines.map((l, i) => (
-                <div key={i}>{l}</div>
-              ))}
-            </div>
-          </Row>
-        )}
-      </Reveal>
-      {s.diagram && <DiagramBox d={s.diagram} />}
-      {s.chart}
-      {s.fig && <FigureBox fig={s.fig} />}
-      <Reveal className="astep-result">
-        <span className="astep-k">Result</span>
-        {s.result.map((r, i) => (
-          <p key={i}>{r}</p>
-        ))}
-      </Reveal>
-    </article>
-  );
-}
 
 // The steps of the analysis, grouped by stage, in the order a reader meets them.
 type StageId = "data" | "baseline" | "prep" | "explore" | "validate" | "results";
@@ -170,7 +43,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
     data: [
       {
         title: "Plot the butterfly diagram",
-        purpose: <>See where and when sunspot groups appear, before we build a model. This plot is the standard summary of the solar cycle.</>,
+        purpose: <>The catalog contains many observations of the same group. Plot each group once to see how its latitude relates to the time of observation.</>,
         method: (
           <>
             Give each group one position: its latitude on the day of its largest area. On that day the group is large and easy to measure, and it is usually near the
@@ -197,10 +70,11 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             </>
           ),
         },
+        nextStep: "The wings overlap in calendar time. Use the belt’s crossing of 15° to align the wings for comparison.",
         result: [
           <>
             The wings of two cycles overlap in time. One cycle ends near the equator while the next cycle starts at high latitude. Thus, calendar time is not a good clock
-            for one wing. Each wing needs its own clock.
+            for comparing the motion of those wings.
           </>,
         ],
       },
@@ -208,7 +82,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
     baseline: [
       {
         title: "Give each wing its own clock",
-        purpose: <>Compare all wings on one time axis. Calendar time cannot do this, because the wings overlap.</>,
+        purpose: <>The butterfly diagram shows two wings at different latitudes in the same calendar year. A common reference latitude lets us compare their motion.</>,
         method: (
           <>
             Treat the north half and the south half of each cycle as two separate wings. Each wing is one <Term k="hemicycle">hemispheric cycle</Term> (hemicycle). For each wing, find the time t₀ at which
@@ -234,6 +108,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             </>
           ),
         },
+        nextStep: "The clock tells us when a group appeared relative to the crossing. Measure the strength of its wing to obtain the other input for the latitude model.",
         result: [
           <>
             24 wings (cycles 12–23, north and south), each with its own clock <Term k="s">s</Term>. These wings are the <Term k="replication">units of replication</Term> for the whole program.
@@ -243,7 +118,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
       },
       {
         title: "Measure the strength of each wing",
-        purpose: <>A strong cycle starts at higher latitude and spreads wider than a weak cycle. The 1.0 model uses one number for the strength of a wing: the <Term k="amplitude">amplitude</Term> A.</>,
+        purpose: <>Wings can differ in width at the same time on the wing clock. The model uses the <Term k="amplitude">amplitude</Term> of each wing to predict its spread.</>,
         method: (
           <>
             The catalog gives sunspot area in <Term k="msh">MSH</Term>: millionths of the area of one solar hemisphere. For one hemisphere, add the area of each group at
@@ -271,6 +146,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             </>
           ),
         },
+        nextStep: "Use the measured amplitude and the wing clock to draw the predicted belt over the observed groups. Check where the two agree.",
         result: [
           <>Real wings have A ≈ 0.08 to 0.32.</>,
           <>
@@ -281,7 +157,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
       },
       {
         title: "Draw the 1.0 model on the data",
-        purpose: <>See what the old model predicts and where it fails, before we change it.</>,
+        purpose: <>The wing clock and amplitude give the inputs for a prediction. The plot shows where observed groups fall relative to the predicted belt.</>,
         method: (
           <>
             At each time s, ButterflAI 1.0 gives a <Term k="normal">normal distribution</Term> for the latitude. The mean μ(s) decreases toward the equator in the same
@@ -319,18 +195,18 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             </>
           ),
         },
+        nextStep: "Some groups appear before the model opens its gate. Score each observed group to see what zero density does to the full score.",
         result: [
           <>Real groups occur in the shaded strip. There, the <Term k="hardGate">hard gate</Term> is closed, and the model says that no group can appear.</>,
           <>
-            The distribution is normalized at each s. Thus, the model tells us <em>where</em> a group appears, but not <em>how many</em> groups appear. ButterflAI 2.0
-            adds the missing part.
+            While the gate is open, the Gaussian describes the latitude of a group. It gives no count of the groups that appear.
           </>,
         ],
       },
       {
         title: "Score the model with the negative log-likelihood",
         task: 1,
-        purpose: <>Give the old model a number, so that a new model can be compared with it. A probability model is fitted with this rule. Thus, the score and the fit agree.</>,
+        purpose: <>The plot shows groups before the modeled start of a wing. The <Term k="nll">negative log-likelihood</Term> measures the cost of each prediction, including those early groups.</>,
         method: (
           <>
             Calculate the <Term k="nll">negative log-likelihood</Term> (NLL) of the 1.0 model at the latitude of each group at peak area. Do not remove the events that the model calls impossible. A score
@@ -369,6 +245,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             </>
           ),
         },
+        nextStep: "One impossible event makes the full score infinite. Compare latitude distributions in degrees to find where their shapes differ.",
         result: [
           <>
             <strong>{m.legacy_impossible_events} of {fmt.int(PEAK_AREA_GROUPS)}</strong> groups ({d.impossiblePct.text}%) are where the gate of the model is closed. Thus,
@@ -383,7 +260,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
       {
         title: "Score the model with the Earth Mover's Distance",
         task: 2,
-        purpose: <>The NLL can be infinite, and it can hide where the model is wrong. A second score that is always finite shows different errors.</>,
+        purpose: <>The infinite likelihood score identifies a failure at the gate. Earth Mover’s Distance measures how far the predicted latitude distribution lies from the observations.</>,
         method: (
           <>
             Calculate the <Term k="emd">Earth Mover's Distance</Term> (EMD) between the observed latitudes and samples from the model, in windows of 1 year of <Term k="s">s</Term>. The EMD is the area
@@ -409,6 +286,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             </>
           ),
         },
+        nextStep: "Both scores describe latitude given an event. To study how often groups appear, first choose one event time for each group.",
         result: [
           <>Each score measures a different property of the model. Thus, we report both and do not use one score alone.</>,
           <>Twenty repetitions with different seeds show the <Term k="monteCarlo">Monte Carlo variation</Term> of the EMD. They are not confidence intervals for the Sun.</>,
@@ -419,27 +297,28 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
       {
         title: "Make one event for each group",
         task: 3,
-        purpose: (
-          <>A <Term k="pointProcess">point process</Term> needs one event time for each group. The catalog has many rows for each group, one for each day that an observer saw it.</>
-        ),
+        purpose: <>Both scores used the latitude at peak area. To study timing with a <Term k="pointProcess">point process</Term>, we need one recorded arrival time per group.</>,
         method: (
           <>
             Keep the <Term k="firstObs">first observation</Term> of each group. The row with the peak area gives a good position, but a bad time: a group reaches its largest area
             some days after it is first seen, and large groups take longer. Thus, peak-area times would make large groups late.
           </>
         ),
-        result: [<>One event for each group. The example below follows one group from its rows to its event.</>],
+        nextStep: "The event table still includes groups from periods with different observation quality. Select the groups and cycles that can support a common count.",
+        chart: <GroupTrackExample />,
+        result: [<>Each group contributes one event at its first recorded appearance. Later sightings of the same group add no events.</>],
       },
       {
         title: "Select the analysis set",
         task: 4,
-        purpose: <>Compare like with like. The number of small groups that were recorded depends on the observatory and the period.</>,
+        purpose: <>Each group now has one event time. Small groups were easier to detect in some periods than in others. A common selection rule makes counts more comparable.</>,
         method: (
           <>
             Keep cycles 12–23 and groups larger than 30 <Term k="msh" />. Apply the size cut to the largest area of each group. Give each event the clock{" "}
             <Term k="s">s</Term> of its wing.
           </>
         ),
+        nextStep: "The overall mean hides changes within a wing. Plot the running count to find busy and quiet periods.",
         result: [
           <>
             <strong>{fmt.int(m.events)} groups</strong> in <strong>{m.hemicycles} hemicycles</strong>, over {m.hemicycle_years.toFixed(2)}{" "}
@@ -452,7 +331,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
       {
         title: "Draw the counting staircases",
         task: 5,
-        purpose: <>See the long-term behaviour: how fast new groups appear through each wing.</>,
+        purpose: <>The selected catalog gives a mean rate for the full observation period. A running count shows when groups appeared faster or slower within each wing.</>,
         method: (
           <>
             Plot the <Term k="countingProcess">counting process</Term> N(s) of each wing: the number of events up to time s. It is a staircase that steps up by one at each event. Its slope is
@@ -466,6 +345,24 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             ["ΔN / Δs", "Steps per year over a short interval: the slope."],
           ],
         },
+        diagram: {
+          title: "Diagram D · Groups appear, the staircase steps up",
+          caption: "Real data. Press play, or drag the slider through the window.",
+          node: <StaircaseDiagram />,
+          read: (
+            <>
+              <p>
+                The disk shows each new group of one wing at the place where it was first seen. A new group is gold for a short time. At the same time, the staircase in
+                panel 1 steps up by one, and a tick appears under its axis. Thus, the dots, the ticks and the steps are the same events, shown in three ways.
+              </p>
+              <p>
+                Most groups are first seen near the east limb (left), because a group often emerges on the far side and rotates into view. The flat part before each step
+                is a <Term k="gap">gap</Term>: step 10 measures these. When two groups have the same recorded time, the staircase steps up by two, and the gap is zero.
+              </p>
+              <p>Panel 2 shows the whole wing. At this scale, the steps are too small to see, and the staircase looks like a curve. Its slope is the rate.</p>
+            </>
+          ),
+        },
         fig: {
           src: asset(1, "fig4_staircases.png"),
           title: "Figure 4 · Counting staircases",
@@ -478,12 +375,13 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             </>
           ),
         },
+        nextStep: "A steep staircase shows many arrivals. Measure the gaps between successive arrivals to see what the catalog can resolve.",
         result: [<>Each wing has between 522 and 1,590 groups. All wings are shallow before s = 0, steep near s = 0 to 2, and then flat. The shape changes less than the height.</>],
       },
       {
         title: "Measure the gaps between events",
         task: 6,
-        purpose: <>See the short-term behaviour, and find properties of the catalog that can change later results.</>,
+        purpose: <>The staircase shows busy and quiet periods. The time between adjacent steps shows how closely two successive first observations occurred.</>,
         method: (
           <>
             Calculate each <Term k="gap">gap</Term> between two consecutive events in one wing. Do not calculate a gap between two wings. This is the same data as the staircase,
@@ -509,6 +407,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             </>
           ),
         },
+        nextStep: "The catalog cannot resolve the order of groups with the same timestamp. Count arrivals in equal windows and compare how much those counts vary.",
         result: [
           <>
             {fmt.int(m.gaps)} gaps: median 2.01 days, mean 4.19 days. <strong>{fmt.int(m.tied_gaps)} gaps ({fmt.pct(m.tied_gap_fraction)}) are exactly zero</strong>,
@@ -522,11 +421,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
       {
         title: "Write the Fano factor estimator",
         task: 7,
-        purpose: (
-          <>
-            Test the question directly. For a <Term k="poisson">Poisson process</Term>, the variance of the counts equals their mean at every window width. Thus, the ratio of the two is 1.
-          </>
-        ),
+        purpose: <>The gap plot shows that several groups can have the same recorded time. Counting groups in whole days lets us include each group without guessing its order within the day.</>,
         method: (
           <>
             Cut each wing into K equal windows of width Δ and count the events in each window. Divide the <Term k="variance">variance</Term> of the counts by their mean:
@@ -543,29 +438,42 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             ["F(Δ)", <>Fano factor at width Δ. F = 1 for a Poisson process. F {">"} 1 is <Term k="overdispersion">overdispersion</Term>. F &lt; 1: the counts vary less.</>],
           ],
         },
+        diagram: {
+          title: "From group counts to the two-year Fano factor",
+          caption: "Each complete window covers 730 days. The example uses three complete windows.",
+          node: <TwoYearFanoDiagram north={d.fLastN.text} south={d.fLastS.text} />,
+          read: <><p>Start at the first observation in one wing. Count the groups in each complete window. Keep windows with zero groups.</p>
+            <p>Calculate one Fano factor per wing. The calculation requires at least two complete windows and a positive mean count.</p>
+            <p>Combine the observed wings separately for each hemisphere. Multiply each wing’s Fano factor by its number of complete windows. Divide the sum by the total number of windows from those wings.</p></>,
+        },
+        nextStep: "The estimator handles empty and incomplete windows in the hand checks. Test it across window widths on simulated events with a known Fano factor.",
         result: [<>Test counts that we made by hand check empty windows, window edges, short intervals and the variance formula.</>],
       },
       {
-        title: "Check the estimator on artificial data",
+        title: "Check the Fano factor with simulated counts",
         task: 8,
-        purpose: <>If the estimator does not give the known answer on artificial data, its results for the Sun are not correct.</>,
-        method: <>Simulate a constant-rate Poisson process: 20 runs of 24 wings, with the rate and the spans of the data. Calculate F(Δ) for each run.</>,
+        purpose: <>The hand calculations check a few sets of counts. A constant-rate <Term k="poisson">Poisson process</Term> gives a further test across window widths. Its expected Fano factor is 1.</>,
+        method: <>Each simulation run represents 24 hemispheric cycles. All 20 runs use the same constant event rate. The event times change at random in each run.</>,
         fig: {
           src: asset(1, "fig6_poisson_check.png"),
-          title: "Figure 6 · The ruler check",
-          caption: "",
-          alt: "Fano factor of simulated homogeneous Poisson data, close to 1 at all window widths",
+          title: "Figure 6 · Fano factor at different window widths",
+          caption: "The horizontal axis shows the window width in days. The vertical axis shows the variance of the counts divided by the mean count.",
+          alt: "The black dots stay near the red dashed line at 1. The gray band generally gets wider as the window width increases.",
           read: (
             <>
-              <p>The black line is the mean F of the simulations. The dashed line is F = 1. The grey band shows the spread of the runs.</p>
-              <p>The black line stays near 1 at all widths.</p>
+              <p>At 10 days on the horizontal axis, each window covers 10 days. The simulation counts the events in each window. It uses these counts to calculate one Fano factor per run.</p>
+              <p>The black dot shows the mean Fano factor for the 20 runs. The gray band shows the estimated middle 95% of their Fano factors. At 10 days, its lower edge is 0.983 and its upper edge is 1.026. Both values are close to the expected Fano factor of 1, shown by the red dashed line.</p>
+              <p>For example, 20 days of observations give 20 one-day windows or two 10-day windows. The events stay the same. Each window gives one count, so the wider windows give only two counts in this example.</p>
+              <p>One extra event in a one-day window increases the daily rate by one event per day. In a 10-day window, it increases the average daily rate by only one tenth of an event per day.</p>
+              <p>With fewer windows, one unusually busy window has more effect on the result. The Fano factor can therefore vary more from run to run, even with a constant event rate.</p>
             </>
           ),
         },
+        nextStep: "Apply the checked calculation to the observed groups. Compare it with simulations that follow the changing solar rate.",
         result: [
           <>
-            Mean F is between <strong>{d.poissonMin.text}</strong> and <strong>{d.poissonMax.text}</strong> at all widths. Thus, the check passes for this configuration.
-            It is not a general proof.
+            The gray band includes 1 at every window width. The mean Fano factor ranges from <strong>{d.poissonMin.text}</strong> to <strong>{d.poissonMax.text}</strong>.
+            The calculation gives values close to the expected value for these simulated events.
           </>,
         ],
       },
@@ -574,12 +482,7 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
       {
         title: "Compare the Sun with a changing-rate null",
         task: 9,
-        purpose: (
-          <>
-            A rate that changes through the wing also makes F large, without clustering. Thus, F alone cannot answer the question. We need a <Term k="nullModel">null model</Term> with
-            the same slow rate as the Sun, but no memory.
-          </>
-        ),
+        purpose: <>The estimator gave values near 1 with a constant rate. The observed staircases have busy and quiet periods. Can independent events with a changing rate explain the observed variation?</>,
         method: (
           <>
             <Term k="smoothing">Smooth</Term> the daily counts of each wing over W days to get a rate. Make new Poisson counts from that rate. Use two widths, 365 days and 91 days. Compare F(Δ) of
@@ -597,6 +500,14 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             ["R(Δ)", "R = 1: the Sun is like the null at width Δ. R > 1: the Sun varies more."],
           ],
         },
+        diagram: {
+          title: "From observed groups to a simulated day",
+          caption: "This example uses a three-day smoothing window so all the counts are visible.",
+          node: <RateWindowDiagram />,
+          read: <><p>Select a day. The highlighted window moves with it. The mean count in that window gives the expected count for the selected day.</p>
+            <p>The notebook uses 365 or 91 days and accounts for the observed time at the ends of the wing. It draws a new Poisson count independently for each day.</p>
+            <p>After simulation, count the events in separate windows of width Δ to calculate the Fano factor. The smoothing width and the counting width serve different purposes.</p></>,
+        },
         chart,
         fig: {
           src: asset(1, "fig7_fano_vs_nulls.png"),
@@ -611,10 +522,15 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
             </>
           ),
         },
+        nextStep: "The daily counts exceed both simulation means, but the comparison near one solar rotation depends on the simulation. Identify which conclusions hold under both rate estimates.",
         result: [
           <>
             <strong>At 1 day</strong>, F is {d.f1N.text} (north) and {d.f1S.text} (south). That is {d.ex1yN.text}% / {d.ex1yS.text}% above the 1-year null, and{" "}
             {d.ex3mN.text}% / {d.ex3mS.text}% above the 3-month null.
+          </>,
+          <>
+            The observations and both simulations use the same window width. The observed daily counts vary more relative to their mean than either simulation predicts on average.
+            The window width alone cannot explain this difference.
           </>,
           <>
             <strong>At 27 days</strong> (approximately one solar rotation), the ratio to the 1-year null is {d.r27_1yN.text} / {d.r27_1yS.text}. The ratio to the 3-month
@@ -624,6 +540,142 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
       },
     ],
   };
+}
+
+// The questions from the two discussion cells of the notebook (sections 2 and 6), with answers that the
+// results support. Numbers come from metrics.json.
+function qaGroups(d: DerivedValues, lastDelta: number): QaGroup[] {
+  return [
+    {
+      title: "Scoring the 1.0 model (steps 5 and 6)",
+      items: [
+        [
+          "What do the groups in the closed gate do to each score?",
+          <>
+            <p>
+              The model gives these groups the density p = 0. Each of them adds −log 0 = ∞ to the <Term k="nll">NLL</Term>. Thus, one group is sufficient to make the
+              NLL infinite.
+            </p>
+            <p>The <Term k="emd">EMD</Term> does not use the gate. It compares two sets of finite latitudes, so it is always finite. Only the NLL can be infinite.</p>
+          </>,
+        ],
+        [
+          "Can one change to the model make one score better and the other score worse?",
+          <>
+            <p>
+              Yes. Make the model wider. Then the tails get more density, and the rare groups far from the mean cost less. The NLL can decrease. But the model now puts
+              latitudes where there are no groups, and the EMD can increase.
+            </p>
+            <p>
+              The opposite change is a model with the correct shape but a tail that stops at a hard limit. The EMD is small. But one group past the limit makes the NLL
+              infinite.
+            </p>
+          </>,
+        ],
+        [
+          "What must we report with each score?",
+          <>
+            <p>
+              For the NLL: the number of impossible events, and the rule that we use for them. On this page, we give the mean for the finite events only, and we say
+              this each time.
+            </p>
+            <p>For the EMD: the seed and the number of repetitions. The EMD changes with the random draw from the model.</p>
+          </>,
+        ],
+        [
+          "What can neither score see?",
+          <>
+            <p>
+              Both scores are means over the latitudes of the groups that occurred. If the groups occurred in a different order, the scores do not change. If half of
+              the groups did not occur, the scores do not change either.
+            </p>
+            <p>
+              Thus, neither score shows if the model predicts <em>when</em> groups appear, or <em>how many</em>. From Week 2, the likelihood also scores the times of the
+              events, in nats per <Term k="hemicycleYear">hemicycle-year</Term>.
+            </p>
+          </>,
+        ],
+      ],
+    },
+    {
+      title: "Dispersion and the null models (steps 11 to 13)",
+      items: [
+        [
+          "What is F for a process without memory, and what does a changing rate do to it?",
+          <>
+            <p>
+              For a <Term k="poisson">Poisson process</Term> with a constant rate, the variance of a count is equal to its mean. Thus, F = 1 at all widths.
+            </p>
+            <p>
+              In a wing, the rate is high near the maximum and low at the start and at the end. Thus, some windows are much busier than others. This difference
+              increases with the width, so F increases with Δ. On the Sun, F is {d.f1N.text} at 1 day and {d.fLastN.text} at {lastDelta} days (north).
+            </p>
+          </>,
+        ],
+        [
+          "Why do the two nulls disagree with the Sun in opposite directions?",
+          <>
+            <p>
+              At 27 days, the Sun is above the 1-year null (ratio {d.r27_1yN.text}, north) and below the 3-month null (ratio {d.r27_3mN.text}). The only difference
+              between the two nulls is the <Term k="smoothing">smoothing</Term> width.
+            </p>
+            <p>Thus, the sign of the difference depends on a choice of the analyst. We cannot report this sign alone as a property of the Sun.</p>
+          </>,
+        ],
+        [
+          "Why is the 3-month null more variable than the Sun, and not smoother?",
+          <>
+            <p>
+              The null gets its rate from the observed daily counts. These counts contain the true rate and also random Poisson noise. A 3-month window is too short to
+              remove all of this noise. Thus, the estimated rate keeps some noise.
+            </p>
+            <p>Then the null adds new Poisson noise to this rate. Thus, the null contains the noise two times, but the Sun contains it one time.</p>
+          </>,
+        ],
+        [
+          "At which widths do both nulls disagree with the Sun in the same direction?",
+          <>
+            <p>
+              At the shortest widths, near 1 day. There, the Sun varies more than both nulls, by {d.exMin.text}% to {d.exMax.text}%.
+            </p>
+            <p>
+              This is consistent with the shared recorded times in Figure 5: many <Term k="gap">gaps</Term> are exactly zero. The nulls put each event at a random time
+              in its day, so they do not make shared times. Thus, the excess can come from how the catalog records groups, and not from the Sun.
+            </p>
+          </>,
+        ],
+        [
+          "What does the 1-year null assume about the Sun?",
+          <>
+            <p>
+              It assumes that the true rate changes slowly, over one year or more. All shorter changes become random noise in the null.
+            </p>
+            <p>This is not the property that we test. We test if the events are independent when the rate is known.</p>
+          </>,
+        ],
+        [
+          "What does the rotation of the Sun do to a count in a 27-day window?",
+          <>
+            <p>
+              The Sun turns one time in approximately 27 days. A group that emerges on the far side is first seen only when it turns into view. Thus, its recorded
+              time is later than its emergence, by up to several days.
+            </p>
+            <p>Near 27 days, the counts mix the behaviour of the Sun with what we can see from Earth. Thus, a result at this width cannot show either answer clearly.</p>
+          </>,
+        ],
+        [
+          "If F = 1 at every width and against every null, is emergence a Poisson process?",
+          <>
+            <p>No. F uses only the mean and the variance of the counts. A process that is not Poisson can have the same mean and variance.</p>
+            <p>
+              Example: cut time into days. On each day, put no event or two events, at random times, with equal probability. For k days, the count has mean k and
+              variance k. Thus, F = 1 for windows of whole days. But the events always come in pairs, so the process is not Poisson.
+            </p>
+          </>,
+        ],
+      ],
+    },
+  ];
 }
 
 const STAGE_ORDER: StageId[] = ["data", "baseline", "prep", "explore", "validate", "results"];
@@ -754,7 +806,7 @@ export function Week1() {
     <>
       <Header />
 
-      <section style={{ paddingTop: "1rem" }}>
+      <section style={{ paddingTop: "1rem", paddingBottom: "2rem" }}>
         <div className="wrap">
           <Reveal>
             <div className="stats">
@@ -800,8 +852,7 @@ export function Week1() {
             <span className="label">Baseline model</span>
             <h2>How good is the old model?</h2>
             <p className="lede">
-              ButterflAI 1.0 predicts the latitude of a group. Before we build a new model, we define its two inputs, draw it on the data and give it two scores. A new model
-              must do better than this baseline.
+              The butterfly diagram showed wings that overlap in calendar time. To test the latitude predictions for each wing, first give each wing its own clock.
             </p>
           </Reveal>
           <Stage id="baseline" all={A} />
@@ -813,11 +864,10 @@ export function Week1() {
           <Reveal className="section-head has-sketch">
             <span className="label">Data preparation</span>
             <h2>From catalog rows to events</h2>
-            <p className="lede">The baseline used one row for each group at its largest area. The new question is about time. Thus, we make a new event table and select the events that we analyse.</p>
+            <p className="lede">The two latitude scores leave the arrival rate unknown. To measure that rate, we need a date for each group’s first recorded appearance.</p>
             <Sketch kind="track" />
           </Reveal>
           <Stage id="prep" all={A} />
-          <GroupTrackExample />
         </div>
       </section>
 
@@ -826,7 +876,7 @@ export function Week1() {
           <Reveal className="section-head">
             <span className="label">Exploratory analysis</span>
             <h2>Look at the events in two ways</h2>
-            <p className="lede">Now each wing is a list of event times. We look at them as a running count and as gaps. The two views use the same data, but they show different behaviour.</p>
+            <p className="lede">The selected events give one mean rate for the catalog. How does that rate change within a wing? The staircase shows the change. The gaps show the time between arrivals.</p>
           </Reveal>
           <Stage id="explore" all={A} />
         </div>
@@ -837,7 +887,7 @@ export function Week1() {
           <Reveal className="section-head">
             <span className="label">Method validation</span>
             <h2>Test the method on data with a known answer</h2>
-            <p className="lede">The Fano factor measures how much the counts vary. We write the estimator, then we test it on artificial data before we use it on the Sun.</p>
+            <p className="lede">The gap plot exposed the daily limit of the records. We can still count every group in a full day. We test how well the Fano factor measures variation in those counts.</p>
           </Reveal>
           <Stage id="validate" all={A} />
         </div>
@@ -848,7 +898,7 @@ export function Week1() {
           <Reveal className="section-head has-sketch">
             <span className="label">Results</span>
             <h2>How the counts vary with window width</h2>
-            <p className="lede">We measure F(Δ) on the Sun from 1 day to {lastDelta} days, and compare it with two null models that have the same slow rate.</p>
+            <p className="lede">The constant-rate simulation checked the calculation. Now we count groups in windows from 1 day to {lastDelta} days. Two simulations test how much variation a changing rate can explain.</p>
             <Sketch kind="rotation" />
           </Reveal>
           <Stage id="results" all={A} />
@@ -860,6 +910,7 @@ export function Week1() {
           <Reveal className="section-head">
             <span className="label">Interpretation</span>
             <h2>What the Fano curves show, and what they do not show</h2>
+            <p className="lede">Both simulations give the same direction of difference for daily counts. Near one solar rotation, they give different answers. This limits what we can infer about clustering.</p>
           </Reveal>
           <div className="grid-2">
             <Reveal className="panel">
@@ -884,6 +935,19 @@ export function Week1() {
         </div>
       </section>
 
+      <section id="questions">
+        <div className="wrap">
+          <Reveal className="section-head">
+            <span className="label">Questions and answers</span>
+            <h2>The questions before each analysis</h2>
+            <p className="lede">
+              The notebook asks these questions before each analysis. We answer them before we see the results, and then we compare the answers with the results.
+            </p>
+          </Reveal>
+          <QaList groups={qaGroups(d, lastDelta)} />
+        </div>
+      </section>
+
       <section id="limits">
         <div className="wrap">
           <Reveal className="section-head has-sketch">
@@ -892,27 +956,34 @@ export function Week1() {
             <p className="lede">The assumptions in this analysis, and where they may not be correct.</p>
             <Sketch kind="limb" />
           </Reveal>
-          <div className="grid-3">
-            {[
-              ["First observation is not emergence", "The median group is first seen approximately 65° from the central meridian. Thus, the recorded times are later than the true emergence, by up to several days. This is most important at timescales from days to one rotation."],
-              ["Exposure is assumed complete", "The catalog has no record of the observing days. Logs that the course rebuilt give a mean coverage of approximately 0.99 for cycles 12–23. Do not use this assumption for other catalogs."],
-              ["Reference times come from 1.0", "The 15° crossing times come from the 1.0 fit. Thus, this is a description, not a held-out test."],
-              ["Only 20 simulations", "The null bands use 20 runs. They do not include the uncertainty of the estimated rate or of the selection."],
-              ["Longitude is deferred", "Nests of emergence are small in longitude. An analysis of latitude and time only has limited power to separate the causes of clustering."],
-              ["Retrospective selection", "The 30 MSH cut uses the largest area of each group. This value is not known on the first day. Thus, the event table uses future data."],
-            ].map(([t, b], i) => (
-              <Reveal key={t} delay={(i % 3) * 0.05} className="panel">
-                <h3 style={{ fontSize: "1.08rem", marginBottom: ".5rem" }}>{t}</h3>
-                <p style={{ marginBottom: 0, fontSize: ".95rem" }}>{b}</p>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal>
-            <p style={{ marginTop: "2rem", fontSize: ".92rem" }}>
-              Sources: <a href={LINKS.forkWeek1}>submissions/weeks/week_01</a> (notebook, REPORT.md, metrics.json). Seed {m.seed}; {m.null_realizations} null realizations; catalog{" "}
-              {fmt.int(m.catalog_rows)} rows, {fmt.int(m.distinct_catalog_groups)} distinct groups.
-            </p>
-          </Reveal>
+          <LimitsGrid
+            items={[
+              [
+                "First seen is not the same as emerged",
+                "Most groups are first seen approximately 65° from the central meridian. Thus, a group often emerges some days before the catalog records it. This error is largest for patterns that last from some days to one solar rotation.",
+              ],
+              [
+                "We assume that all days were observed",
+                "The catalog does not record the days when nobody observed the Sun. Observing logs, rebuilt by the course, give a mean coverage of approximately 0.99 for cycles 12–23. Thus, we use all days as observed. Do not use this assumption for other catalogs.",
+              ],
+              [
+                "The reference times come from 1.0",
+                "The time when each wing crosses 15° comes from the 1.0 model fit. Thus, these results describe the data. They are not a test on data that the model did not see.",
+              ],
+              [
+                "Only 20 simulations",
+                "The null bands use 20 simulated catalogs. The bands do not include the error in the estimated rate. They also do not include the error in the selection of groups.",
+              ],
+              [
+                "Longitude is not used yet",
+                "Groups often appear together in a small range of longitude. This analysis uses only latitude and time. Thus, it cannot easily find the cause when groups appear together.",
+              ],
+              [
+                "The selection uses future data",
+                "We keep a group only if its largest area is more than 30 MSH. On the first day of a group, its largest area is not known. Thus, the event table uses data from later days.",
+              ],
+            ]}
+          />
         </div>
       </section>
     </>

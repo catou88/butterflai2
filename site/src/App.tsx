@@ -8,6 +8,8 @@ import { Week3 } from "./pages/Week3";
 import { Week4 } from "./pages/Week4";
 import { Week5 } from "./pages/Week5";
 import { Week6 } from "./pages/Week6";
+import { Week7 } from "./pages/Week7";
+import { Week8 } from "./pages/Week8";
 import { WeekPlaceholder } from "./pages/WeekPlaceholder";
 import { href, routeKey, useRoute, type Route } from "./router";
 
@@ -58,7 +60,7 @@ function Nav({ current }: { current: Route }) {
 }
 
 // Weeks with a finished page. A week is shown here only when program.ts marks it "full".
-const WEEK_PAGES: Record<number, ComponentType> = { 1: Week1, 2: Week2, 3: Week3, 4: Week4, 5: Week5, 6: Week6 };
+const WEEK_PAGES: Record<number, ComponentType> = { 1: Week1, 2: Week2, 3: Week3, 4: Week4, 5: Week5, 6: Week6, 7: Week7, 8: Week8 };
 
 function Page({ route }: { route: Route }) {
   if (route.page === "about") return <About />;

@@ -32,6 +32,7 @@ interface Paired {
 
 interface WidthRow {
   model: string;
+  "in sample logL/yr": number;
   "held logL/yr": number;
   w0: number;
   "extra width parameter": number | null;
@@ -49,9 +50,18 @@ export interface Week3Metrics {
   B_CRIT: number;
   ALPHA: number;
   alignment: { mu_b: number; mu_b_se: number; delta_se: number[] };
-  origins: { index: string; t0_fitted: number }[];
+  origins: {
+    index: string;
+    t0_crossing: number; // Task 20: the wing's own 15-degree crossing, decimal year
+    t0_legacy: number; // ButterflAI 1.0's epoch, fitted on all wings together
+    "crossing - legacy": number;
+    delta: number; // Task 21: fitted shift, years
+    delta_se: number;
+    t0_fitted: number;
+  }[];
   pooled: PooledFit;
   zero_field_expected_count_per_wing: number;
+  amplitude_map: [number, number]; // log a_hc = [0] + [1] log A, fitted on the 18 development wings
   in_sample_nll_nats_per_hemicycle_year: number;
   simulation: { events: number; expected_events: number; mean_relative_intensity_l1: number };
   loco_score_mean: number;
@@ -69,7 +79,7 @@ export interface Week3Metrics {
   }[];
   timing_ks_medians: { belt: number; gamma: number };
   gaming: { index: string; "moved by": number }[];
-  coarse_mesh_diagnostics: { mesh: string; per_hc_year: number }[];
+  coarse_mesh_diagnostics: { mesh: string; nodes: number; own_mesh: number; on_reference: number; flattery: number; per_hc_year: number }[];
   width_slopes: { sigma_residual: number; sigma_raw: number };
   width_comparison: WidthRow[];
   paired_width_comparison: Paired[];
@@ -91,6 +101,10 @@ export interface FoldRow {
   "a (area record)": number;
   "nll/yr (area record)": number;
   "predicted (area record)": number;
+  "nll/yr (own events)": number;
+  delta: number; // the held-out wing's own shift, fitted with the fold's timescale
+  t0: number; // the held-out wing's clock origin inside the fold, decimal year
+  train_events: number;
   train_cycles: string; // e.g. "13,14,15,17,18,19,21,23"
 }
 export interface Fold {

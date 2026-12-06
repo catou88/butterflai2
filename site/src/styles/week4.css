@@ -1,0 +1,36 @@
+/* Week 4 only: styles that the shared classes in styles.css cannot give. Every class starts with w4-. */
+
+/* Diagram A: the seven stages of one spec. */
+.w4-chipset { display: grid; gap: .45rem; margin-bottom: 1rem; }
+.w4-chiprow { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.w4-chiprow > span { width: 7.5rem; font: .74rem var(--font-mono); color: var(--muted); }
+.w4-chip { all: unset; cursor: pointer; padding: .36rem .55rem; border-radius: 8px; border: 1px solid var(--line); font: 500 .76rem/1.2 var(--font-mono); color: var(--ink-2); transition: background .15s, color .15s, border-color .15s; }
+.w4-chip:hover { border-color: var(--muted); color: var(--ink); }
+.w4-chip:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.w4-chip[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1a0d03; }
+.w4-chip.bound[aria-pressed="true"] { background: var(--halpha); border-color: var(--halpha); color: #fff; }
+.w4-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .5rem; }
+.w4-stage { position: relative; padding: .7rem .75rem .75rem; border-radius: 10px; border: 1px solid var(--line); background: #0b0a11; min-height: 5.2rem; }
+.w4-stage-k { display: block; font: 500 .68rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.w4-stage-v { display: block; margin-top: .35rem; font: 500 .95rem var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+.w4-stage-was { display: block; margin-top: .25rem; font: .74rem var(--font-mono); color: var(--muted); text-decoration: line-through; }
+.w4-stage-lvl { position: absolute; top: .55rem; right: .6rem; font: .66rem var(--font-mono); color: var(--muted); }
+.w4-stage-ring { position: absolute; inset: -1px; border-radius: 10px; border: 2px solid var(--gold); pointer-events: none; }
+.w4-stage-ring.bound { border-color: var(--halpha); }
+.w4-verdict { margin: .9rem 0 0; font-size: .95rem; color: var(--ink-2); }
+
+/* Diagram E: what the held-out wing may give to its own score. */
+.w4-proto { display: grid; gap: .55rem; }
+.w4-proto-row { display: grid; grid-template-columns: minmax(7rem, 10rem) 1fr; gap: .4rem 1rem; align-items: center; padding: .65rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: #0b0a11; }
+.w4-proto-row.on { border-color: var(--halpha); }
+.w4-proto-k { font: 500 .8rem var(--font-mono); color: var(--ink-2); }
+.w4-proto-v { position: relative; display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; font-size: .92rem; color: var(--ink-2); }
+.w4-src { display: inline-block; padding: .25rem .55rem; border-radius: 999px; border: 1px solid var(--line); font: .78rem var(--font-mono); }
+.w4-src.ok { border-color: rgba(102, 198, 228, .55); color: var(--south); }
+.w4-src.bad { border-color: var(--halpha); background: rgba(232, 69, 44, .14); color: #ffb3a6; }
+.w4-src.off { color: var(--muted); text-decoration: line-through; }
+
+@media (max-width: 640px) {
+  .w4-chiprow > span { width: 100%; }
+  .w4-proto-row { grid-template-columns: 1fr; }
+}

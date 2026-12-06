@@ -1,0 +1,20 @@
+.window-demo { padding: clamp(1rem, 3vw, 2rem); }
+.window-demo p { margin: 0 0 1rem; }
+.window-strip, .window-flow { display: grid; gap: .4rem; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.window-strip > div, .window-flow > div { display: grid; align-content: start; gap: .25rem; padding: .6rem; }
+.window-strip > div { border: 1px solid var(--line); text-align: center; }
+.window-strip .window-selected { border-color: var(--amber); background: var(--panel); }
+.window-strip .window-partial { border-style: dashed; }
+.window-demo small, .window-flow span { color: var(--ink-2); font-size: .85rem; }
+.window-select { display: block; margin-top: 1rem; }
+.window-select select { font: inherit; }
+.window-flow { margin-top: 1.25rem; gap: 1.4rem; }
+.window-flow > div { border-top: 2px solid var(--amber); position: relative; }
+.window-flow > div + div::before { content: "→"; position: absolute; left: -1.25rem; color: var(--amber); }
+.window-demo .window-observed { margin: 1rem 0 0; }
+@media (max-width: 650px) {
+  .window-strip { gap: .16rem; }
+  .window-strip > div { padding: .4rem .12rem; overflow-wrap: anywhere; }
+  .window-flow { grid-auto-flow: row; }
+  .window-flow > div + div::before { content: "↓"; left: .6rem; top: -1.6rem; }
+}

@@ -1,6 +1,14 @@
+import { GLOSSARY_W2 } from "./glossaryWeek2";
+import { GLOSSARY_W3 } from "./glossaryWeek3";
+import { GLOSSARY_W4 } from "./glossaryWeek4";
+import { GLOSSARY_W5 } from "./glossaryWeek5";
+import { GLOSSARY_W6 } from "./glossaryWeek6";
+import { GLOSSARY_W7 } from "./glossaryWeek7";
+import { GLOSSARY_W8 } from "./glossaryWeek8";
+
 // Short, plain definitions. One idea per sentence.
 
-export const GLOSSARY = {
+const BASE = {
   sunspot: {
     term: "Sunspot group",
     def: "A set of dark, cooler areas on the Sun's surface. Strong magnetic fields cause them. The catalog gives each group one ID.",
@@ -326,5 +334,7 @@ export const GLOSSARY = {
     def: "A patch of the Sun, compact in longitude, where many sunspot groups emerge. The physics literature reads nests as a shared source below the surface.",
   },
 } as const;
+
+export const GLOSSARY = { ...BASE, ...GLOSSARY_W2, ...GLOSSARY_W3, ...GLOSSARY_W4, ...GLOSSARY_W5, ...GLOSSARY_W6, ...GLOSSARY_W7, ...GLOSSARY_W8 };
 
 export type GlossaryKey = keyof typeof GLOSSARY;
