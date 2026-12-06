@@ -280,10 +280,63 @@ def sun_years() -> dict:
             "days": end, "start_day": (pd.Timestamp(SUN_START) - epoch).days}
 
 
+def _cmd(df):
+    """Distance from the central meridian, degrees, from Carrington longitude and observation time."""
+    import pandas as pd
+    stamp = pd.to_datetime(dict(year=df["year"], month=df["month"], day=df["day"],
+                                hour=df["hour"].fillna(12).astype(int), minute=df["minute"].fillna(0).astype(int)))
+    jd = stamp.map(pd.Timestamp.to_julian_date)
+    center = (360.0 - ((jd - CARRINGTON_EPOCH_JD) / CARRINGTON_SYNODIC_DAYS % 1.0) * 360.0) % 360.0
+    return (df["longitude"] - center + 180.0) % 360.0 - 180.0
+
+
+SNAPSHOT_DAY = (1957, 10, 5)  # the About page's Sun starts here too
+SNAPSHOT_GROUP = "GPR_18252"  # first seen near that day; a large northern group of cycle 19
+
+
+def dataset_snapshot() -> dict:
+    """Raw catalog rows for the Week 1 'The data' section, copied as they appear in the CSV."""
+    import pandas as pd
+
+    path = REPO / "data" / "composite_sunspot_groups_daily_measurements_10_23.csv"
+    daily = pd.read_csv(path)
+    cols = list(daily.columns)
+
+    def rows(df):
+        return [[None if pd.isna(v) else (v.item() if hasattr(v, "item") else v) for v in r] for r in df[cols].itertuples(index=False)]
+
+    y, m, d = SNAPSHOT_DAY
+    day = daily[(daily.year == y) & (daily.month == m) & (daily.day == d) & daily.uniqueID.notna()]
+    day = pd.concat([day.head(7), day[day.uniqueID == SNAPSHOT_GROUP]]).drop_duplicates()
+    track = daily[daily.uniqueID == SNAPSHOT_GROUP]
+    obs = daily[daily.uniqueID.notna()]
+    prefixes = obs.assign(prefix=obs.uniqueID.str.split("_").str[0]).groupby("prefix")["survey"].agg(lambda v: sorted(set(int(x) for x in v)))
+    return {
+        "source": path.name,
+        "columns": cols,
+        "rows_total": int(len(daily)),
+        "groups_total": int(obs.uniqueID.nunique()),
+        "rows_with_group": int(len(obs)),
+        # First and last year of the groups assigned to each cycle (cycles overlap at their edges).
+        "cycle_years": {str(int(c)): [int(v.min()), int(v.max())] for c, v in obs.dropna(subset=["CYCLE"]).groupby("CYCLE")["year"]},
+        "day": list(SNAPSHOT_DAY),
+        "day_rows": rows(day),
+        "day_count": int(((daily.year == y) & (daily.month == m) & (daily.day == d) & daily.uniqueID.notna()).sum()),
+        "group": SNAPSHOT_GROUP,
+        "track": rows(track),
+        # Central-meridian distance of each track row (degrees; negative = east half), as on the About page's Sun.
+        "track_cmd": [round(float(c), 1) for c in _cmd(track)],
+        "prefix_codes": {k: v for k, v in prefixes.items()},
+        # First and last year of each source catalog, by the uniqueID prefix.
+        "prefix_years": {k: [int(v.min()), int(v.max())] for k, v in obs.assign(prefix=obs.uniqueID.str.split("_").str[0]).groupby("prefix")["year"]},
+    }
+
+
 def main() -> None:
     week1 = copy_week(1)
     points = butterfly_points(week1["events"])
     (SITE / "public" / "data" / "week01" / "butterfly.json").write_text(json.dumps(points, separators=(",", ":")))
+    (SITE / "public" / "data" / "week01" / "snapshot.json").write_text(json.dumps(dataset_snapshot(), separators=(",", ":")))
     (SITE / "public" / "data" / "week01" / "sun.json").write_text(json.dumps(sun_years(), separators=(",", ":")))
     copy_week(2)
     copy_week(3, drop=WEEK3_HEAVY)

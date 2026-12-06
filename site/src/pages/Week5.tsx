@@ -7,14 +7,13 @@ import { SeBars } from "../components/SeBars";
 import { SeedBoard } from "../components/SeedBoard";
 import { Stat } from "../components/Stat";
 import { Term } from "../components/Term";
-import { LINKS, WEEKS } from "../content/program";
+import { LINKS } from "../content/program";
 import { asset, useJson, useMetrics } from "../data/load";
 import { CHAMPION, derived5, NEURAL, NEURAL_LABEL, row, seedRuns, seedSummary, type Amplitudes, type Derived5, type Week5Metrics } from "../data/week5";
 
 // Numbers come from metrics.json at run time, formatted once in data/week5.ts (derived5).
 // Prose-only numbers are quoted from REPORT.md; `npm run check` audits both.
 
-const week = WEEKS[4];
 
 interface Step {
   n: string;
@@ -203,12 +202,11 @@ const FIGURES: FigureInfo[] = [
 function Header() {
   const reduce = useReducedMotion();
   return (
-    <section className="hero" style={{ paddingBottom: "1rem" }}>
+    <section className="hero week-hero" style={{ paddingBottom: "1rem" }}>
       <div className="wrap">
         <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="kicker">
             <span className="label">Week 5 · Phase B · AI</span>
-            <span className="chip"><i />Homework 5 · {week.homework} · complete</span>
           </div>
           <h1>Neural fields: <em>does a more flexible belt predict better?</em></h1>
           <p className="lede" style={{ marginTop: "1.2rem" }}>

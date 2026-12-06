@@ -61,6 +61,18 @@ export const GLOSSARY = {
     term: "Earth Mover's Distance (EMD)",
     def: "The smallest work to change one distribution into another. Here the unit is degrees of latitude.",
   },
+  nats: {
+    term: "Nats",
+    def: "The unit of a log-likelihood that uses the natural logarithm. A lower NLL in nats means that the model gives the data more probability.",
+  },
+  hemicycleYear: {
+    term: "Hemicycle-year",
+    def: "One year of one wing: one hemisphere of one cycle. A count per hemicycle-year lets you compare wings that have different lengths.",
+  },
+  decimalYear: {
+    term: "Decimal year",
+    def: "The year plus the part of the year that has passed. For example, the start of July is close to the year plus one half.",
+  },
   msh: {
     term: "MSH",
     def: "Millionths of a solar hemisphere. The unit of sunspot area.",

@@ -6,14 +6,13 @@ import { RateChart } from "../components/RateChart";
 import { Reveal } from "../components/Reveal";
 import { Stat } from "../components/Stat";
 import { Term } from "../components/Term";
-import { LINKS, WEEKS } from "../content/program";
+import { LINKS } from "../content/program";
 import { asset, fmt, useMetrics } from "../data/load";
 import { derived2, type Derived2, type Week2Metrics } from "../data/week2";
 
 // Numbers come from metrics.json at run time, formatted once in data/week2.ts (derived2).
 // Prose-only numbers (for example "about 2062") are quoted from REPORT.md; `npm run check` audits both.
 
-const week = WEEKS[1];
 const minus = (t: string) => t.replace("-", "−"); // typographic minus for display
 
 interface Step {
@@ -188,12 +187,11 @@ const FIGURES: FigureInfo[] = [
 function Header() {
   const reduce = useReducedMotion();
   return (
-    <section className="hero" style={{ paddingBottom: "1rem" }}>
+    <section className="hero week-hero" style={{ paddingBottom: "1rem" }}>
       <div className="wrap">
         <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="kicker">
             <span className="label">Week 2 · Phase A · Classical</span>
-            <span className="chip"><i />Homework 2 · {week.homework} · complete</span>
           </div>
           <h1>Fitting the emergence rate <em>in 1D</em></h1>
           <p className="lede" style={{ marginTop: "1.2rem" }}>

@@ -7,14 +7,13 @@ import { SeBars } from "../components/SeBars";
 import { Stat } from "../components/Stat";
 import { SumOfParts } from "../components/SumOfParts";
 import { Term } from "../components/Term";
-import { LINKS, WEEKS } from "../content/program";
+import { LINKS } from "../content/program";
 import { asset, useMetrics } from "../data/load";
 import { derived4, variant, violations, type Derived4, type Week4Metrics } from "../data/week4";
 
 // Numbers come from metrics.json at run time, formatted once in data/week4.ts (derived4).
 // Prose-only numbers are quoted from REPORT.md; `npm run check` audits both.
 
-const week = WEEKS[3];
 
 interface Step {
   n: number;
@@ -207,12 +206,11 @@ const FIGURES: FigureInfo[] = [
 function Header() {
   const reduce = useReducedMotion();
   return (
-    <section className="hero" style={{ paddingBottom: "1rem" }}>
+    <section className="hero week-hero" style={{ paddingBottom: "1rem" }}>
       <div className="wrap">
         <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="kicker">
             <span className="label">Week 4 · Phase A · Classical</span>
-            <span className="chip"><i />Homework 4 · {week.homework} · complete</span>
           </div>
           <h1>Scoreboard 1: <em>which classical model wins?</em></h1>
           <p className="lede" style={{ marginTop: "1.2rem" }}>

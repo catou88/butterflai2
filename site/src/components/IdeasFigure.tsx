@@ -19,7 +19,8 @@ interface Points {
 }
 
 export const IDEA_TITLES = ["An event, not a value", "One clock per wing", "A changing rate also inflates F", "Variance over mean"] as const;
-export const IDEA_ACCENT = ["var(--gold)", "var(--north)", "var(--amber)", "var(--violet)"];
+// One accent for every numbered idea: the numbers already tell the ideas apart.
+export const IDEA_ACCENT = ["var(--amber)", "var(--amber)", "var(--amber)", "var(--amber)"];
 const ACCENT = IDEA_ACCENT;
 
 const WING_CYCLE = 19; // the timeline's wing: the north wing of this cycle
@@ -222,7 +223,7 @@ export function IdeasFigure({ focus, setFocus }: { focus: Idea | null; setFocus:
             ))}
           </g>
           <g opacity={dim(3)} style={{ transition: "opacity .25s" }}>
-            <rect x={x(z0) - 1} y={TAPE - 3} width={Math.max(4, x(z0 + zLen) - x(z0) + 2)} height={22} fill="none" stroke="var(--violet)" strokeWidth={1.5} />
+            <rect x={x(z0) - 1} y={TAPE - 3} width={Math.max(4, x(z0 + zLen) - x(z0) + 2)} height={22} fill="none" stroke="var(--gold)" strokeWidth={1.5} />
           </g>
           <g className="ideas-small">
             {years.map((y) => (
@@ -232,9 +233,9 @@ export function IdeasFigure({ focus, setFocus }: { focus: Idea | null; setFocus:
           </g>
         </svg>
         <ul className="ideas-legend">
-          <li><i className="k-area" />Orange curve: how many groups were first seen in each quarter year.</li>
-          <li><i className="k-tick" />Each thin line under the curve is one group, on the day it was first seen. Where lines crowd together, many groups appeared.</li>
-          <li><i className="k-bracket" />Purple box: the {WINDOWS * WINDOW_DAYS} days enlarged in diagram 4.</li>
+          <li><i className="k-area" />Orange curve: the number of groups that observers first saw in each quarter of a year.</li>
+          <li><i className="k-tick" />Each thin line under the curve is one group, on the day that an observer first saw it. Where the lines are close together, many groups appeared.</li>
+          <li><i className="k-bracket" />Gold box: the {WINDOWS * WINDOW_DAYS} days enlarged in diagram 4.</li>
         </ul>
       </div>
     );
@@ -261,7 +262,7 @@ export function IdeasFigure({ focus, setFocus }: { focus: Idea | null; setFocus:
               const b = zx((k + 1) * WINDOW_DAYS);
               return (
                 <g key={k}>
-                  <rect x={a + 1} y={4} width={b - a - 2} height={ZY - 2} rx={4} fill="var(--violet)" fillOpacity={k % 2 ? 0.06 : 0.12} />
+                  <rect x={a + 1} y={4} width={b - a - 2} height={ZY - 2} rx={4} fill="var(--gold)" fillOpacity={k % 2 ? 0.05 : 0.1} />
                   <text x={(a + b) / 2} y={26} textAnchor="middle" className="ideas-count">{c}</text>
                   <text x={(a + b) / 2} y={40} textAnchor="middle" className="ideas-small">groups</text>
                 </g>
@@ -280,7 +281,7 @@ export function IdeasFigure({ focus, setFocus }: { focus: Idea | null; setFocus:
           </g>
         </svg>
         <ul className="ideas-legend">
-          <li><i className="k-dot" />Each dot is one sunspot group, placed on the day it was first seen. Dots stacked in one column were first seen on the same day.</li>
+          <li><i className="k-dot" />Each dot is one sunspot group, on the day that an observer first saw it. Dots in one column were first seen on the same day.</li>
           <li><i className="k-band" />Each shaded column is one window of {WINDOW_DAYS} days. The number at the top counts the groups inside it.</li>
           <li>
             These {WINDOWS} windows: counts {counts.join(", ")}; mean {fixed(mean, 2)}; variance {fixed(variance, 2)}; so F = {fixed(variance, 2)} ÷ {fixed(mean, 2)} = {fixed(variance / mean, 2)}. That is F for this short stretch only.
@@ -429,10 +430,10 @@ export function IdeasFigure({ focus, setFocus }: { focus: Idea | null; setFocus:
           )}
         </svg>
         <Box i={0} focus={focus} setFocus={setFocus} style={wide ? { position: "absolute", width: BOXW, ...box1 } : undefined}>
-          A group is seen on many days as the Sun turns. We keep only the first of those days: that date is the group&apos;s event time. Most groups are first seen on the east half of the disk, often just after they turn into view. So the event time comes after the group really appeared.
+          An observer sees a group on many days as the Sun turns. We keep only the first day. That date is the event time of the group. Most groups are first seen on the east half of the disk. Thus, the event time is later than the true emergence.
         </Box>
         <Box i={1} focus={focus} setFocus={setFocus} style={wide ? { position: "absolute", width: BOXW, ...box2 } : undefined}>
-          The north and south bands on the Sun are the two wings. They are separate units. Each wing&apos;s clock s starts when that wing crosses 15°.
+          The north band and the south band are the two wings of a cycle. Each wing is a separate unit. The clock s of a wing starts when the wing crosses 15°.
         </Box>
       </div>
 
@@ -441,7 +442,7 @@ export function IdeasFigure({ focus, setFocus }: { focus: Idea | null; setFocus:
         <div style={row}>
           <div style={{ order: wide ? 0 : 1 }}>
             <Box i={2} focus={focus} setFocus={setFocus}>
-              A wing is one half of a solar cycle: the north or the south band on the Sun above. Here it is the north wing of cycle {WING_CYCLE}. Its rate of new groups rises and falls by about ten times. A wide window can span quiet and busy stretches, so its counts vary a lot and F grows. That happens even without clustering. Clustering means groups bunch together in time more than this slow rise and fall explains, for example when one group makes the next more likely.
+              A wing is the north half or the south half of one solar cycle. This diagram shows the north wing of cycle {WING_CYCLE}. In this wing, the rate of new groups increases and decreases by approximately ten times. A wide window can include quiet periods and busy periods. Thus, the counts change much from window to window, and F increases. This occurs also without clustering. Clustering means that groups occur closer together in time than the slow change in rate explains.
             </Box>
           </div>
           {rateSection}
@@ -450,11 +451,11 @@ export function IdeasFigure({ focus, setFocus }: { focus: Idea | null; setFocus:
 
       {windowSection && (
         <div className="ideas-sec">
-          {title([3], `Counting groups in equal windows (the ${WINDOWS * WINDOW_DAYS} days in the purple box)`)}
+          {title([3], `Counting groups in equal windows (the ${WINDOWS * WINDOW_DAYS} days in the gold box)`)}
           <div style={row}>
             <div style={{ order: wide ? 0 : 1 }}>
               <Box i={3} focus={focus} setFocus={setFocus}>
-                Cut time into equal windows and count the groups in each. F is the variance of those counts divided by their mean. A constant-rate Poisson process gives F ≈ 1.
+                Divide the time into equal windows. Count the groups in each window. F is the variance of these counts divided by their mean. For a constant-rate Poisson process, F ≈ 1.
               </Box>
             </div>
             {windowSection}

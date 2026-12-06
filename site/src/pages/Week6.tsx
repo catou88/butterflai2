@@ -7,14 +7,13 @@ import { Reveal } from "../components/Reveal";
 import { SeBars } from "../components/SeBars";
 import { Stat } from "../components/Stat";
 import { Term } from "../components/Term";
-import { LINKS, WEEKS } from "../content/program";
+import { LINKS } from "../content/program";
 import { asset, useMetrics } from "../data/load";
 import { ARM_LABEL, BASE_LABEL, boardRows, derived6, type Derived6, type Week6Metrics } from "../data/week6";
 
 // Numbers come from metrics.json at run time, formatted once in data/week6.ts (derived6, boardRows).
 // Prose-only numbers are quoted from REPORT.md; `npm run check` audits both.
 
-const week = WEEKS[5];
 
 interface Step {
   n: number;
@@ -262,12 +261,11 @@ const FIGURES: FigureInfo[] = [
 function Header() {
   const reduce = useReducedMotion();
   return (
-    <section className="hero" style={{ paddingBottom: "1rem" }}>
+    <section className="hero week-hero" style={{ paddingBottom: "1rem" }}>
       <div className="wrap">
         <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="kicker">
             <span className="label">Week 6 · Phase B · AI</span>
-            <span className="chip"><i />Homework 6 · {week.homework} · complete</span>
           </div>
           <h1>Does emergence have memory? <em>This data cannot decide.</em></h1>
           <p className="lede" style={{ marginTop: "1.2rem" }}>

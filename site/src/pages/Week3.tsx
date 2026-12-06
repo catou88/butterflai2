@@ -7,14 +7,13 @@ import { Reveal } from "../components/Reveal";
 import { Stat } from "../components/Stat";
 import { Term } from "../components/Term";
 import { WidthGains } from "../components/WidthGains";
-import { LINKS, WEEKS } from "../content/program";
+import { LINKS } from "../content/program";
 import { asset, fmt, useJson, useMetrics } from "../data/load";
 import { derived3, signCounts, type Derived3, type Folds, type HeldEvents, type Week3Metrics } from "../data/week3";
 
 // Numbers come from metrics.json at run time, formatted once in data/week3.ts (derived3).
 // Prose-only numbers are quoted from REPORT.md; `npm run check` audits both.
 
-const week = WEEKS[2];
 const minus = (t: string) => t.replace("-", "−"); // typographic minus for display
 
 interface Step {
@@ -240,12 +239,11 @@ const FIGURES: FigureInfo[] = [
 function Header() {
   const reduce = useReducedMotion();
   return (
-    <section className="hero" style={{ paddingBottom: "1rem" }}>
+    <section className="hero week-hero" style={{ paddingBottom: "1rem" }}>
       <div className="wrap">
         <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
           <div className="kicker">
             <span className="label">Week 3 · Phase A · Classical</span>
-            <span className="chip"><i />Homework 3 · {week.homework} · complete</span>
           </div>
           <h1>From rate to magnetic field, <em>and from 1D to 2D</em></h1>
           <p className="lede" style={{ marginTop: "1.2rem" }}>
