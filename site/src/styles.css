@@ -538,10 +538,24 @@ table.board6 { min-width: 760px; }
 .idea-box .idea-n { float: left; margin-top: .05rem; }
 .idea-card { transition: opacity .25s; }
 .panel:has(.idea-card.on) { border-color: rgba(255, 197, 107, .55); }
-.ideas-gap { height: calc(.4rem + 14px + 1.4rem); } /* the space the illustration caption used to take */
 .ideas-caption { font: .7rem var(--font-mono); color: var(--muted); margin: .4rem 0 1.4rem; max-width: none; }
 .ideas-small { font: .68rem var(--font-mono); fill: var(--muted); }
 .ideas-count { font: 600 .85rem var(--font-mono); fill: var(--violet); }
 .ideas-on-sun { font: .68rem var(--font-mono); fill: #fff2d6; }
 .ideas-marker text { font: 700 .72rem var(--font-mono); fill: #120a02; }
 .ideas-tl-loading { font: .75rem var(--font-mono); color: var(--muted); padding: 1rem 0; }
+.ideas-title { display: block; line-height: 1.45; margin: 0 0 1rem; font: 600 1.05rem var(--font-display); color: var(--ink); }
+.ideas-title .idea-n { margin-right: .35rem; vertical-align: .15em; }
+.ideas-sec { margin-top: 3.2rem; padding-top: 2rem; border-top: 1px solid var(--line-soft); }
+.ideas-plot svg { margin-bottom: .4rem; }
+.ideas-grid line { stroke: var(--line-soft); }
+.ideas-legend { list-style: none; margin: .2rem 0 0; padding: 0; display: grid; gap: .35rem; font-size: .82rem; line-height: 1.45; color: var(--ink-2); }
+.ideas-legend li { display: flex; gap: .55rem; align-items: baseline; max-width: none; }
+.ideas-legend li:not(:has(i)) { display: block; overflow-wrap: anywhere; padding-left: 1.35rem; color: var(--muted); font-family: var(--font-mono); font-size: .74rem; }
+.ideas-legend i { flex: none; width: .8rem; height: .8rem; transform: translateY(.1rem); }
+.ideas-legend .k-area { background: rgba(255, 138, 31, .3); border-top: 2px solid var(--amber); }
+.ideas-legend .k-tick { background: linear-gradient(90deg, transparent 45%, var(--north) 45%, var(--north) 55%, transparent 55%); }
+.ideas-legend .k-bracket { border: 1.5px solid var(--violet); border-radius: 2px; }
+.ideas-legend .k-dot { width: .55rem; height: .55rem; margin: 0 .125rem; border-radius: 50%; background: var(--north); }
+.ideas-legend .k-band { background: rgba(181, 156, 255, .2); border-radius: 3px; }
+.ideas-fig .idea-box { margin-bottom: 0; }

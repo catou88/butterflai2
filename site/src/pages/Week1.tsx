@@ -184,15 +184,15 @@ function Concepts() {
       ),
     },
     {
-      t: "Variance over mean",
-      b: (
-        <>For a constant-rate Poisson process, count variance equals count mean. So the <Term k="fano" /> is near 1. F above 1 is <Term k="overdispersion" />.</>
-      ),
-    },
-    {
       t: "A changing rate also inflates F",
       b: (
         <>The emergence rate changes by about ten times inside each wing. That alone makes F large at wide windows. So we compare with a <Term k="nullModel" /> that has the same slow rate.</>
+      ),
+    },
+    {
+      t: "Variance over mean",
+      b: (
+        <>For a constant-rate Poisson process, count variance equals count mean. So the <Term k="fano" /> is near 1. F above 1 is <Term k="overdispersion" />.</>
       ),
     },
   ];
