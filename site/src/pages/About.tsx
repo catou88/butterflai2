@@ -96,43 +96,50 @@ function Syllabus() {
         </ol>
       </div>
       <p className="syl-hint">Swipe sideways to see all {WEEKS.length} weeks →</p>
-      <div className="syl-goal-slot">
-        <AnimatePresence mode="wait" initial={false}>
-          {week ? (
-            <motion.div
-              key={week.number}
-              id="syl-goal"
-              className={`syl-goal phase-${week.phase}`}
-              role="status"
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
-              transition={{ duration: reduce ? 0.15 : 0.35, ease: [0.2, 0.7, 0.2, 1] }}
-            >
-              <div className="syl-goal-scene">
-                <Suspense fallback={null}>
-                  <WeekScene week={week.number} still={reduce} />
-                </Suspense>
-              </div>
-              <div className="syl-goal-text">
-                <motion.span className="label" initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 }}>
-                  Week {week.number} · Phase {week.phase} · goal
-                </motion.span>
-                <motion.h3 initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.14 }}>
-                  {week.deliverable}
-                </motion.h3>
-                <motion.p initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.22 }}>
-                  <span className="syl-goal-k">Key ideas</span> {week.topic}
-                </motion.p>
-              </div>
-            </motion.div>
-          ) : (
-            <motion.p key="none" className="syl-goal-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              Point to a week to see its goal.
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </div>
+      <p className="syl-hint syl-hint-hover">Point to a week to see its goal.</p>
+      {/* The space under the timeline opens only while a week is open, and closes again after. */}
+      <AnimatePresence initial={false}>
+        {week && (
+          <motion.div
+            key="slot"
+            className="syl-goal-slot"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.7, 0.2, 1] }}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={week.number}
+                  id="syl-goal"
+                  className={`syl-goal phase-${week.phase}`}
+                  role="status"
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                  transition={{ duration: reduce ? 0.15 : 0.35, ease: [0.2, 0.7, 0.2, 1] }}
+                >
+                  <div className="syl-goal-scene">
+                    <Suspense fallback={null}>
+                      <WeekScene week={week.number} still={reduce} />
+                    </Suspense>
+                  </div>
+                  <div className="syl-goal-text">
+                    <motion.span className="label" initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 }}>
+                      Week {week.number} · Phase {week.phase} · goal
+                    </motion.span>
+                    <motion.h3 initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.14 }}>
+                      {week.deliverable}
+                    </motion.h3>
+                    <motion.p initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.22 }}>
+                      <span className="syl-goal-k">Key ideas</span> {week.topic}
+                    </motion.p>
+                  </div>
+                </motion.div>
+            </AnimatePresence>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

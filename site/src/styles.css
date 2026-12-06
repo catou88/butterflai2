@@ -592,7 +592,10 @@ table.board6 { min-width: 760px; }
 /* About: a week's goal opens under the timeline when a reader points at it. */
 .syl-week.open { background: rgba(255, 255, 255, .04); color: var(--ink); }
 .syl-week.open .syl-dot { transform: scale(1.25); }
-.syl-goal-slot { min-height: 13.5rem; margin-top: 1rem; }
+.syl-goal-slot { overflow: hidden; }
+.syl-goal-slot > .syl-goal { margin-top: .9rem; }
+.syl-hint-hover { display: block; text-align: center; max-width: none; }
+@media (max-width: 960px) { .syl-hint-hover { display: none; } }
 .syl-goal { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1.6rem; align-items: center; padding: 1.1rem 1.4rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .syl-goal.phase-A { border-color: rgba(255, 138, 31, .4) }
 .syl-goal.phase-B { border-color: rgba(181, 156, 255, .35) }
@@ -602,9 +605,7 @@ table.board6 { min-width: 760px; }
 .syl-goal.phase-A .label { color: var(--amber); }
 .syl-goal.phase-B .label { color: var(--violet); }
 .syl-goal-k { font: .68rem var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: .4rem; }
-.syl-goal-empty { margin: 0; padding-top: 1rem; text-align: center; font: .78rem var(--font-mono); color: var(--muted); max-width: none; }
 @media (max-width: 620px) {
   .syl-goal { grid-template-columns: 1fr; gap: .6rem; padding: 1rem; }
   .syl-goal-scene { height: 150px; }
-  .syl-goal-slot { min-height: 22rem; }
 }
