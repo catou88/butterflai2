@@ -200,7 +200,6 @@ function Concepts() {
     <>
       <IdeasFigure focus={focus} setFocus={setFocus} />
       <div className="takeaways-head">
-        <span className="label">Summary</span>
         <h3>Main takeaways</h3>
       </div>
       <div className="takeaways">

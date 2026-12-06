@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ButterflyStrip } from "../components/ButterflyStrip";
 import { Reveal } from "../components/Reveal";
 import { SunDisk } from "../components/SunDisk";
@@ -8,6 +8,9 @@ import { asset } from "../data/load";
 import { Term } from "../components/Term";
 import { LINKS, QUESTIONS, WEEKS } from "../content/program";
 import { href } from "../router";
+
+// three.js is only fetched once a reader points at a week.
+const WeekScene = lazy(() => import("../components/WeekScene"));
 
 function Hero() {
   const reduce = useReducedMotion();
@@ -58,6 +61,79 @@ function Hero() {
         <ButterflyStrip clock={clock} />
       </div>
     </section>
+  );
+}
+
+// The eight weeks on one line. Pointing at a week (or focusing it with the keyboard) opens its goal below.
+function Syllabus() {
+  const reduce = useReducedMotion() ?? false;
+  const [open, setOpen] = useState<number | null>(null);
+  const week = WEEKS.find((w) => w.number === open);
+  return (
+    <div className="syl" onMouseLeave={() => setOpen(null)}>
+      <div className="syl-line" aria-hidden="true" />
+      <div className="syl-scroll">
+        <div className="syl-phases" aria-hidden="true">
+          <span>Phase A · classical</span>
+          <span>Phase B · neural</span>
+        </div>
+        <ol className="syl-track">
+          {WEEKS.map((w) => (
+            <li key={w.number}>
+              <a
+                className={`syl-week ${w.status}${open === w.number ? " open" : ""}`}
+                href={href({ page: "week", week: w.number })}
+                aria-describedby={open === w.number ? "syl-goal" : undefined}
+                onMouseEnter={() => setOpen(w.number)}
+                onFocus={() => setOpen(w.number)}
+              >
+                <span className="syl-dot" aria-hidden="true" />
+                <span className="label">Week {w.number}</span>
+                <strong>{w.title}</strong>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p className="syl-hint">Swipe sideways to see all {WEEKS.length} weeks →</p>
+      <div className="syl-goal-slot">
+        <AnimatePresence mode="wait" initial={false}>
+          {week ? (
+            <motion.div
+              key={week.number}
+              id="syl-goal"
+              className={`syl-goal phase-${week.phase}`}
+              role="status"
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
+              transition={{ duration: reduce ? 0.15 : 0.35, ease: [0.2, 0.7, 0.2, 1] }}
+            >
+              <div className="syl-goal-scene">
+                <Suspense fallback={null}>
+                  <WeekScene week={week.number} still={reduce} />
+                </Suspense>
+              </div>
+              <div className="syl-goal-text">
+                <motion.span className="label" initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 }}>
+                  Week {week.number} · Phase {week.phase} · goal
+                </motion.span>
+                <motion.h3 initial={reduce ? false : { opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.14 }}>
+                  {week.deliverable}
+                </motion.h3>
+                <motion.p initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.22 }}>
+                  <span className="syl-goal-k">Key ideas</span> {week.topic}
+                </motion.p>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.p key="none" className="syl-goal-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              Point to a week to see its goal.
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
   );
 }
 
@@ -135,59 +211,8 @@ export function About() {
             </p>
           </Reveal>
           <Reveal>
-            <div className="syl">
-              <div className="syl-line" aria-hidden="true" />
-              <div className="syl-scroll">
-                <div className="syl-phases" aria-hidden="true">
-                  <span>Phase A · classical</span>
-                  <span>Phase B · neural</span>
-                </div>
-                <ol className="syl-track">
-                  <span className="syl-progress" aria-hidden="true" style={{ left: `${50 / WEEKS.length}%`, width: `${(100 * Math.max(0, WEEKS.map((w) => w.status).lastIndexOf("full"))) / WEEKS.length}%` }} />
-                  {WEEKS.map((w) => (
-                    <li key={w.number}>
-                      <a className={`syl-week ${w.status}`} href={href({ page: "week", week: w.number })} title={w.deliverable}>
-                        <span className="syl-dot" aria-hidden="true" />
-                        <span className="label">Week {w.number}</span>
-                        <strong>{w.title}</strong>
-                        <span className={`status status-${w.status}`}>{w.status === "full" ? "Ready" : w.status === "stub" ? "Soon" : "Empty"}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <p className="syl-hint">Swipe sideways to see all {WEEKS.length} weeks →</p>
-            </div>
+            <Syllabus />
           </Reveal>
-        </div>
-      </section>
-
-      <hr className="rule" />
-
-      <section>
-        <div className="wrap">
-          <div className="grid-2">
-            <Reveal className="panel">
-              <div className="label" style={{ marginBottom: ".8rem" }}>My participation</div>
-              <h2 style={{ fontSize: "1.8rem", marginBottom: "1rem" }}>Catherine Zheng</h2>
-              <p>
-                I am a participant in ButterflAI 2.0. I completed Homework 1–6 (Tasks 1–67) in my fork of the course repository. Each homework has an executed notebook, a results report and a metrics file.
-              </p>
-              <p>This site explains that work in plain language. Weeks 1 to 6 are complete. Weeks 7 and 8 will follow.</p>
-              <p style={{ marginBottom: 0 }}>
-                GitHub: <a href={LINKS.profile}>catou88</a> · Fork: <a href={LINKS.fork}>catou88/butterflai2</a>
-              </p>
-            </Reveal>
-            <Reveal className="panel" delay={0.08}>
-              <div className="label" style={{ marginBottom: ".8rem" }}>How to read this site</div>
-              <ul className="checklist" style={{ marginTop: ".4rem" }}>
-                <li>Each tab is one week. Weeks 1 to 6 are complete. Weeks 7 and 8 are still to come.</li>
-                <li>Words with a dashed underline have a definition. Point to them or select them.</li>
-                <li>Numbers come from the files I submitted, at the precision those files report.</li>
-                <li>Each week says what the results show, and also what they do not show.</li>
-              </ul>
-            </Reveal>
-          </div>
         </div>
       </section>
 

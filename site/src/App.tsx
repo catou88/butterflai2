@@ -47,7 +47,6 @@ function Nav({ current }: { current: Route }) {
                 <a className="tab" href={href(t.route)} aria-current={active ? "page" : undefined}>
                   {active && <motion.span layoutId="tab-pill" className="pill" transition={{ type: "spring", stiffness: 380, damping: 32 }} />}
                   {t.label}
-                  {t.status === "full" && <span className="dot" aria-label="results ready" />}
                 </a>
               </span>
             );
