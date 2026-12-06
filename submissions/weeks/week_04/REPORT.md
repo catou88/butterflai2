@@ -42,13 +42,13 @@ Each row changes exactly one knob from the Week 3 model, so the difference in sc
 | width = combo | −0.650 | 0.290 | −0.256 | 14/18 | 0.0451 | win; its latitude slope fits to −0.007 |
 | width = piecewise | −0.494 | 0.163 | −0.394 | 15/18 | 0.0471 | win (3.0 SE) |
 | **profile = student_t (mine)** | **−0.256** | **0.082** | −0.156 | 15/18 | 0.0461 | **win (3.1 SE, the most consistent)** |
-| shape = two_sided | −0.185 | 0.125 | −0.118 | 13/18 | **0.0423** | win (1.5 SE); best KS |
+| shape = two_sided | −0.184 | 0.125 | −0.118 | 13/18 | **0.0423** | win (1.5 SE); best KS |
 | width = latitude | −0.137 | 0.061 | −0.083 | 14/18 | 0.0452 | win (2.2 SE) |
 | emission = direct | −0.003 | 0.013 | −0.001 | 10/18 | 0.0459 | **tie** |
 | pooling = hemi | +0.299 | 0.276 | +0.002 | 9/18 | 0.0481 | worse on the mean (1.1 SE), a tie on the median |
 | shape = weibull | +0.337 | 0.376 | +0.309 | 7/18 | 0.0565 | a tie by the SE rule (0.9 SE), worse on median and KS |
 | shape = symmetric (control) | +0.766 | 0.340 | +0.554 | 5/18 | 0.0606 | loses, as a control should |
-| shape = lognormal | +1.149 | 0.336 | +0.904 | 2/18 | 0.0498 | loses |
+| shape = lognormal | +1.149 | 0.336 | +0.903 | 2/18 | 0.0498 | loses |
 | *pooling = wing_rise* | *−3.054* | *1.108* | | *17/18* | *0.0410* | *bound: not ranked* |
 | *pooling = wing_all* | *−3.685* | *1.170* | | *18/18* | *0.0346* | *bound: not ranked* |
 
