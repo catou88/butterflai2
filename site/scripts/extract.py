@@ -97,7 +97,7 @@ def butterfly_points(expected_events: int) -> dict:
     """Rebuild the Week 1 emergence table (Tasks 3-4 of the notebook) for the hero diagram.
 
     One event per group at its first observation; cycles 12-23; lifetime peak area > 30 MSH.
-    Latitude is rounded to 0.1 degree and time to 0.01 year to keep the file small.
+    Latitude is rounded to 0.1 degree and time to 1e-4 year (under an hour), so same-day ties stay real.
     """
     import numpy as np
     import pandas as pd
@@ -144,7 +144,7 @@ def butterfly_points(expected_events: int) -> dict:
     return {
         "source": "First observation per group, cycles 12-23, peak area > 30 MSH (Week 1, Tasks 3-4).",
         "n": int(len(sel)),
-        "t": [round(float(v), 2) for v in sel["t"]],
+        "t": [round(float(v), 4) for v in sel["t"]],
         "lat": [round(float(v), 1) for v in sel["latitude"]],
         "cycle": [int(v) for v in sel["cycle"]],
     }

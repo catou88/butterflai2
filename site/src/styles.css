@@ -526,3 +526,22 @@ table.ruler td.down { color: var(--halpha); }
 table.ruler tr.base-row td { color: var(--ink); }
 table.board6 { min-width: 760px; }
 .cannot-num { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; margin-right: .6rem; border-radius: 50%; border: 1px solid rgba(255, 138, 31, .45); font: 600 .78rem var(--font-mono); color: var(--gold); vertical-align: 2px; }
+
+/* Week 1: the four ideas on one picture */
+.ideas-fig { margin: 0 0 2.2rem; }
+.ideas-fig svg { display: block; width: 100%; height: auto; overflow: visible; }
+.idea-box { padding: .75rem .9rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: rgba(14, 13, 21, .88); backdrop-filter: blur(6px); transition: opacity .25s, border-color .25s; margin-bottom: .75rem; cursor: default; }
+.idea-box b { display: block; font: 600 .95rem var(--font-display); color: var(--ink); margin-bottom: .3rem; }
+.idea-box p { margin: 0; font-size: .85rem; line-height: 1.5; color: var(--ink-2); max-width: none; }
+.idea-box.dim { opacity: .45; }
+.idea-n { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; margin-right: .5rem; border-radius: 50%; font: 600 .72rem var(--font-mono); color: #120a02; vertical-align: .12em; }
+.idea-box .idea-n { float: left; margin-top: .05rem; }
+.idea-card { transition: opacity .25s; }
+.panel:has(.idea-card.on) { border-color: rgba(255, 197, 107, .55); }
+.ideas-gap { height: calc(.4rem + 14px + 1.4rem); } /* the space the illustration caption used to take */
+.ideas-caption { font: .7rem var(--font-mono); color: var(--muted); margin: .4rem 0 1.4rem; max-width: none; }
+.ideas-small { font: .68rem var(--font-mono); fill: var(--muted); }
+.ideas-count { font: 600 .85rem var(--font-mono); fill: var(--violet); }
+.ideas-on-sun { font: .68rem var(--font-mono); fill: #fff2d6; }
+.ideas-marker text { font: 700 .72rem var(--font-mono); fill: #120a02; }
+.ideas-tl-loading { font: .75rem var(--font-mono); color: var(--muted); padding: 1rem 0; }

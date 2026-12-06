@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { FanoChart } from "../components/FanoChart";
+import { IDEA_ACCENT, IdeasFigure, type Idea } from "../components/IdeasFigure";
 import { Figure, type FigureInfo } from "../components/Figure";
 import { Reveal } from "../components/Reveal";
 import { Stat } from "../components/Stat";
@@ -165,6 +166,62 @@ const FIGURES: FigureInfo[] = [
   },
 ];
 
+// The four ideas: a picture that shows them, and the cards that state them. Hovering a card or a callout
+// highlights the matching part of the picture.
+function Concepts() {
+  const [focus, setFocus] = useState<Idea | null>(null);
+  const cards: { t: string; b: ReactNode }[] = [
+    {
+      t: "An event, not a value",
+      b: (
+        <>A <Term k="pointProcess" /> is a list of event times. A <Term k="sunspot" /> is seen on many days, but we keep only one date for it: the day it was first seen. That date is the event. It is our best estimate of <Term k="emergence" />.</>
+      ),
+    },
+    {
+      t: "One clock per wing",
+      b: (
+        <>The north and the south of each cycle are separate units. Each <Term k="hemicycle" /> has its own clock <Term k="s">s</Term>: years since the wing crossed 15°.</>
+      ),
+    },
+    {
+      t: "Variance over mean",
+      b: (
+        <>For a constant-rate Poisson process, count variance equals count mean. So the <Term k="fano" /> is near 1. F above 1 is <Term k="overdispersion" />.</>
+      ),
+    },
+    {
+      t: "A changing rate also inflates F",
+      b: (
+        <>The emergence rate changes by about ten times inside each wing. That alone makes F large at wide windows. So we compare with a <Term k="nullModel" /> that has the same slow rate.</>
+      ),
+    },
+  ];
+  return (
+    <>
+      <IdeasFigure focus={focus} setFocus={setFocus} />
+      <div className="grid-2">
+        {cards.map((c, i) => (
+          <Reveal key={c.t} delay={i * 0.06} className="panel">
+            <div
+              className={`idea-card${focus === i ? " on" : ""}`}
+              onMouseEnter={() => setFocus(i as Idea)}
+              onMouseLeave={() => setFocus(null)}
+              onFocus={() => setFocus(i as Idea)}
+              onBlur={() => setFocus(null)}
+            >
+              <h3 style={{ marginBottom: ".6rem" }}>
+                <span className="idea-n" style={{ background: IDEA_ACCENT[i] }}>{i + 1}</span>
+                {c.t}
+              </h3>
+              <p style={{ marginBottom: 0 }}>{c.b}</p>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function Header() {
   const reduce = useReducedMotion();
   return (
@@ -229,39 +286,7 @@ export function Week1() {
             <span className="label">Concepts</span>
             <h2>Four ideas to know first</h2>
           </Reveal>
-          <div className="grid-2">
-            {[
-              {
-                t: "An event, not a value",
-                b: (
-                  <>A <Term k="pointProcess" /> is a set of times. Each <Term k="sunspot" /> gives one time: its first observation. That is our best estimate of <Term k="emergence" />.</>
-                ),
-              },
-              {
-                t: "One clock per wing",
-                b: (
-                  <>The north and the south of each cycle are separate units. Each <Term k="hemicycle" /> has its own clock <Term k="s">s</Term>: years since the wing crossed 15°.</>
-                ),
-              },
-              {
-                t: "Variance over mean",
-                b: (
-                  <>For a constant-rate Poisson process, count variance equals count mean. So the <Term k="fano" /> is near 1. F above 1 is <Term k="overdispersion" />.</>
-                ),
-              },
-              {
-                t: "A changing rate also inflates F",
-                b: (
-                  <>The emergence rate changes by about ten times inside each wing. That alone makes F large at wide windows. So we compare with a <Term k="nullModel" /> that has the same slow rate.</>
-                ),
-              },
-            ].map((c, i) => (
-              <Reveal key={c.t} delay={i * 0.06} className="panel">
-                <h3 style={{ marginBottom: ".6rem" }}>{c.t}</h3>
-                <p style={{ marginBottom: 0 }}>{c.b}</p>
-              </Reveal>
-            ))}
-          </div>
+          <Concepts />
         </div>
       </section>
 
