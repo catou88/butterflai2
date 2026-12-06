@@ -1,50 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { asset } from "../data/load";
+import { Term } from "./Term";
+import { dateOf, fmtDate, loadYear, yearOf, type Row, type SunClock } from "./sunClock";
 
-// The Sun as the catalog records it: four real weeks (scripts/extract.py, sun_window), every group at its
-// measured latitude, central-meridian distance and area, drawn in orthographic projection so groups
-// foreshorten toward the limb. Spot sizes are to scale. Each group's internal layout (a leading and a
+// The Sun as the catalog records it, replayed day by day from 1878 to 2008 (scripts/extract.py, sun_years):
+// every group at its measured latitude, central-meridian distance and area, in orthographic projection so
+// groups foreshorten toward the limb. Spot sizes are to scale. Each group's internal layout (a leading and a
 // following spot, pores between, tilted by Joy's law) is illustrative: the catalog gives one position and
-// one area per group. Longitude is used here only to draw; the program's models do not use it.
+// one area per group per day. Longitude is used here only to draw; the program's models do not use it.
 
 const R = 200;
 const DEG = Math.PI / 180;
 const SYNODIC = 360 / 27.2753; // degrees of CMD per day, for the half day before and after a group's record
-const MS_PER_DAY = 1100;
 const FADE_DAYS = 0.5;
+const PREFETCH_DAYS = 20; // load the neighbouring year this close to a year boundary
 const PX2_PER_MSH = 1e-6 * 2 * Math.PI * R * R; // one millionth of a solar hemisphere, in px² at disk centre
-
-type Obs = [day: number, lat: number, cmd: number, area: number];
-interface Group {
-  id: string;
-  cycle: number | null;
-  obs: Obs[];
-}
-export interface SunWindow {
-  start: string; // ISO date, UTC midnight
-  days: number;
-  groups: Group[];
-}
-
-export function useSunWindow() {
-  const [data, setData] = useState<SunWindow | null>(null);
-  useEffect(() => {
-    let live = true;
-    fetch(asset(1, "sun.json"))
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((d: SunWindow) => live && setData(d))
-      .catch(() => {});
-    return () => {
-      live = false;
-    };
-  }, []);
-  return data;
-}
-
-export const windowDate = (w: SunWindow, day: number) => new Date(Date.parse(`${w.start}T00:00:00Z`) + Math.floor(day) * 86_400_000);
-export const fmtDate = (d: Date, year = true) =>
-  d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 
 // ---------- spot shapes (unit penumbra radius), generated once from a fixed seed ----------
 
@@ -101,10 +71,10 @@ interface Piece {
   rot: number;
 }
 
-function layout(g: Group): { pieces: Piece[]; extent: number } {
-  const rand = prng(hash(g.id));
-  const aMax = Math.max(...g.obs.map((o) => o[3]));
-  const lat = g.obs[0][1];
+function layout(id: string, obs: Row[]): { pieces: Piece[]; extent: number } {
+  const rand = prng(hash(id));
+  const aMax = Math.max(...obs.map((o) => o[3]));
+  const lat = obs[0][1];
   const sep = (2.5 + 0.28 * Math.sqrt(aMax)) * DEG * R; // leader–follower distance grows with group size
   const tilt = 0.5 * Math.abs(lat) * DEG; // Joy's law: the leader sits nearer the equator
   const dir = { x: Math.cos(tilt), y: Math.sign(lat) * Math.sin(tilt) };
@@ -142,81 +112,136 @@ function layout(g: Group): { pieces: Piece[]; extent: number } {
 }
 
 // Where a group is on day `t` (fractional), or null if the catalog has no record of it then.
-function stateAt(g: Group, t: number) {
-  const first = g.obs[0];
-  const last = g.obs[g.obs.length - 1];
+function stateAt(obs: Row[], t: number) {
+  const first = obs[0];
+  const last = obs[obs.length - 1];
   if (t < first[0] - FADE_DAYS || t > last[0] + FADE_DAYS) return null;
   if (t <= first[0]) return { lat: first[1], cmd: first[2] - SYNODIC * (first[0] - t), area: first[3], fade: 1 - (first[0] - t) / FADE_DAYS };
   if (t >= last[0]) return { lat: last[1], cmd: last[2] + SYNODIC * (t - last[0]), area: last[3], fade: 1 - (t - last[0]) / FADE_DAYS };
   let i = 0;
-  while (g.obs[i + 1][0] < t) i++;
-  const [d0, lat0, cmd0, a0] = g.obs[i];
-  const [d1, lat1, cmd1, a1] = g.obs[i + 1];
+  while (obs[i + 1][0] < t) i++;
+  const [d0, lat0, cmd0, a0] = obs[i];
+  const [d1, lat1, cmd1, a1] = obs[i + 1];
   const f = (t - d0) / (d1 - d0);
   return { lat: lat0 + (lat1 - lat0) * f, cmd: cmd0 + (cmd1 - cmd0) * f, area: a0 + (a1 - a0) * f, fade: 1 };
 }
 
-export function SunDisk({ data }: { data: SunWindow | null }) {
+interface Group {
+  id: string;
+  obs: Row[];
+  pieces: Piece[];
+  extent: number;
+}
+const groupCache = new Map<string, Group>();
+const groupOf = (id: string, obs: Row[]) => {
+  let g = groupCache.get(id);
+  if (!g) groupCache.set(id, (g = { id, obs, ...layout(id, obs) }));
+  return g;
+};
+
+interface Nodes {
+  g: SVGGElement | null;
+  fac: SVGEllipseElement | null;
+  uses: (SVGUseElement | null)[];
+}
+
+export function SunDisk({ clock }: { clock: SunClock | null }) {
   const reduce = useReducedMotion();
   const svg = useRef<SVGSVGElement>(null);
-  const groupEls = useRef<(SVGGElement | null)[]>([]);
-  const faculaEls = useRef<(SVGEllipseElement | null)[]>([]);
-  const pieceEls = useRef<(SVGUseElement | null)[][]>([]);
-  const [day, setDay] = useState(0);
-
-  const groups = useMemo(() => (data ? data.groups.map((g) => ({ g, ...layout(g) })) : []), [data]);
-  const onDisk = useMemo(() => (data ? data.groups.filter((g) => g.obs.some((o) => o[0] >= 0 && o[0] < data.days)).length : 0), [data]);
+  const nodes = useRef(new Map<string, Nodes>());
+  const [active, setActive] = useState<Group[]>([]);
+  const [caption, setCaption] = useState<{ day: number; count: number } | null>(null);
+  const node = (id: string) => {
+    let n = nodes.current.get(id);
+    if (!n) nodes.current.set(id, (n = { g: null, fac: null, uses: [] }));
+    return n;
+  };
 
   useEffect(() => {
-    if (!data || !svg.current) return;
     const el = svg.current;
+    if (!clock || !el) return;
+    const { index } = clock;
+    const loaded = new Map<number, Group[]>();
+    const pending = new Set<number>();
+    let current: Group[] = [];
+    let key = "";
+    let shownDay = NaN;
+    let shownCount = -1;
+    let visible = true;
+    let raf = 0;
+
+    const request = (year: number) => {
+      if (year < index.first_year || year > index.last_year || loaded.has(year) || pending.has(year)) return;
+      pending.add(year);
+      loadYear(year)
+        .then((tracks) => {
+          loaded.set(year, tracks.map(([id, obs]) => groupOf(id, obs)));
+          shownDay = NaN; // recompute the groups on the disk
+        })
+        .catch(() => {})
+        .finally(() => pending.delete(year));
+    };
+
+    // The groups that may be on the disk within a day of `t`, from the year file that holds `t`.
+    const refresh = (t: number) => {
+      const year = yearOf(index, t);
+      request(year);
+      const startOfYear = t - (dateOf(index, t).getTime() - Date.UTC(year, 0, 1)) / 86_400_000;
+      if (t - startOfYear < PREFETCH_DAYS) request(year - 1);
+      if (startOfYear + 366 - t < PREFETCH_DAYS + 1) request(year + 1);
+      const list = (loaded.get(year) ?? []).filter((g) => g.obs[0][0] - FADE_DAYS - 1 <= t && g.obs[g.obs.length - 1][0] + FADE_DAYS + 1 >= t);
+      const next = list.map((g) => g.id).join(" ");
+      if (next !== key) {
+        key = next;
+        current = list;
+        setActive(list);
+      }
+    };
+
     const draw = (t: number) => {
-      const envelope = Math.max(0, Math.min(1, t / FADE_DAYS, (data.days - t) / FADE_DAYS));
-      groups.forEach(({ g, pieces, extent }, i) => {
-        const node = groupEls.current[i];
-        if (!node) return;
-        const s = stateAt(g, t);
+      let count = 0;
+      for (const g of current) {
+        const n = nodes.current.get(g.id);
+        if (!n?.g) continue;
+        const s = stateAt(g.obs, t);
         const lat = s ? s.lat * DEG : 0;
         const cmd = s ? s.cmd * DEG : 0;
         const mu = Math.cos(lat) * Math.cos(cmd); // cosine of the angle from disk centre
         if (!s || mu <= 0.02) {
-          node.setAttribute("display", "none");
-          return;
+          n.g.setAttribute("display", "none");
+          continue;
         }
-        node.removeAttribute("display");
+        if (s.fade >= 1) count++;
+        n.g.removeAttribute("display");
         // Orthographic projection of the group's tangent plane: west → (cos L, 0), south → (sin φ sin L, cos φ).
         const x = R * Math.cos(lat) * Math.sin(cmd);
         const y = -R * Math.sin(lat);
-        node.setAttribute("transform", `matrix(${Math.cos(cmd)} 0 ${Math.sin(lat) * Math.sin(cmd)} ${Math.cos(lat)} ${x} ${y})`);
-        node.setAttribute("opacity", String(s.fade * envelope));
+        n.g.setAttribute("transform", `matrix(${Math.cos(cmd)} 0 ${Math.sin(lat) * Math.sin(cmd)} ${Math.cos(lat)} ${x} ${y})`);
+        n.g.setAttribute("opacity", String(s.fade));
         // Faculae: bright plage around a group, visible only toward the limb.
-        faculaEls.current[i]?.setAttribute("opacity", String(0.85 * Math.pow(1 - mu, 1.4) * Math.min(1, 0.35 + s.area / 300)));
-        faculaEls.current[i]?.setAttribute("rx", String(extent * 1.5));
-        faculaEls.current[i]?.setAttribute("ry", String(extent * 1.2));
-        pieces.forEach((p, j) => {
+        n.fac?.setAttribute("opacity", String(0.85 * Math.pow(1 - mu, 1.4) * Math.min(1, 0.35 + s.area / 300)));
+        n.fac?.setAttribute("rx", String(g.extent * 1.5));
+        n.fac?.setAttribute("ry", String(g.extent * 1.2));
+        g.pieces.forEach((p, j) => {
           const r = Math.sqrt((p.share * s.area * PX2_PER_MSH) / Math.PI);
-          pieceEls.current[i]?.[j]?.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${Math.max(r, 0.35)})`);
+          n.uses[j]?.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${Math.max(r, 0.35)})`);
         });
-      });
+      }
+      return count;
     };
 
-    if (reduce) {
-      const t = data.days / 2;
-      draw(t);
-      setDay(Math.floor(t));
-      return;
-    }
-    let raf = 0;
-    let visible = true;
-    let shown = -1;
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(el);
-    const t0 = performance.now();
-    const tick = (now: number) => {
+    const tick = () => {
       if (visible) {
-        const t = ((now - t0) / MS_PER_DAY) % data.days;
-        draw(t);
-        if (Math.floor(t) !== shown) setDay((shown = Math.floor(t)));
+        const t = clock.day();
+        if (Math.floor(t) !== shownDay) refresh(t);
+        const count = draw(t);
+        if (Math.floor(t) !== shownDay || count !== shownCount) {
+          shownDay = Math.floor(t);
+          shownCount = count;
+          setCaption({ day: shownDay, count });
+        }
       }
       raf = requestAnimationFrame(tick);
     };
@@ -225,16 +250,11 @@ export function SunDisk({ data }: { data: SunWindow | null }) {
       cancelAnimationFrame(raf);
       io.disconnect();
     };
-  }, [data, groups, reduce]);
-
-  const first = data ? windowDate(data, 0) : null;
-  const last = data ? windowDate(data, data.days - 1) : null;
-  const label = data
-    ? `The Sun from ${fmtDate(first!)} to ${fmtDate(last!)}, as the sunspot catalog records it: ${onDisk} groups, each at its measured latitude, position on the disk and area`
-    : "Illustration of the Sun";
+  }, [clock]);
 
   return (
-    <svg ref={svg} viewBox="-260 -260 520 520" role="img" aria-label={label}>
+    <>
+      <svg ref={svg} viewBox="-260 -260 520 520" role="img" aria-label={clock ? `The Sun as the sunspot catalog records it, replayed day by day from ${clock.index.first_year} to ${clock.index.last_year}` : "Illustration of the Sun"}>
       <defs>
         <radialGradient id="corona" r="0.5">
           <stop offset="0.72" stopColor="#ff8a1f" stopOpacity="0.35" />
@@ -307,17 +327,11 @@ export function SunDisk({ data }: { data: SunWindow | null }) {
 
       <g clipPath="url(#disk)">
         <g filter="url(#sun-soft)">
-          {groups.map(({ g, pieces }, i) => (
-            <g key={g.id} ref={(n) => void (groupEls.current[i] = n)} display="none">
-              <ellipse ref={(n) => void (faculaEls.current[i] = n)} fill="url(#sun-fac)" opacity={0} />
-              {pieces.map((p, j) => (
-                <use
-                  key={j}
-                  href={p.href}
-                  ref={(n) => {
-                    (pieceEls.current[i] ??= [])[j] = n;
-                  }}
-                />
+          {active.map((g) => (
+            <g key={g.id} ref={(el) => void (node(g.id).g = el)} display="none">
+              <ellipse ref={(el) => void (node(g.id).fac = el)} fill="url(#sun-fac)" opacity={0} />
+              {g.pieces.map((p, j) => (
+                <use key={j} href={p.href} ref={(el) => void (node(g.id).uses[j] = el)} />
               ))}
             </g>
           ))}
@@ -329,13 +343,14 @@ export function SunDisk({ data }: { data: SunWindow | null }) {
         <text x={R + 14} y={-R * Math.sin(30 * DEG) + 4}>+30°</text>
         <text x={R + 14} y={4}>0°</text>
         <text x={R + 14} y={R * Math.sin(30 * DEG) + 4}>−30°</text>
-        {data && (
-          <text x={0} y={R + 42} textAnchor="middle" letterSpacing="0.06em">
-            <tspan fill="#ffc56b">{fmtDate(windowDate(data, day)).toUpperCase()}</tspan>
-            <tspan> · {onDisk} GROUPS IN {data.days} DAYS · CATALOG POSITIONS</tspan>
-          </text>
-        )}
       </g>
-    </svg>
+      </svg>
+      {clock && caption && (
+        <p className="sun-caption" aria-live="off">
+          <span className="sun-date">{fmtDate(dateOf(clock.index, caption.day))}</span> · {caption.count} {caption.count === 1 ? "group" : "groups"} on the disk ·{" "}
+          <Term k="catalogPositions">catalog positions</Term>
+        </p>
+      )}
+    </>
   );
 }

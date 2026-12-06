@@ -1,23 +1,29 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ButterflyStrip } from "../components/ButterflyStrip";
 import { Reveal } from "../components/Reveal";
-import { SunDisk, fmtDate, useSunWindow, windowDate } from "../components/SunDisk";
+import { SunDisk } from "../components/SunDisk";
+import { createClock, type SunIndex } from "../components/sunClock";
+import { asset } from "../data/load";
 import { Term } from "../components/Term";
 import { LINKS, QUESTIONS, WEEKS } from "../content/program";
 import { href } from "../router";
 
 function Hero() {
   const reduce = useReducedMotion();
-  const sun = useSunWindow();
-  // Where the Sun's four weeks sit in the butterfly strip, as a decimal year (the strip's time axis).
-  const mark = useMemo(() => {
-    if (!sun) return undefined;
-    const mid = windowDate(sun, sun.days / 2);
-    const y = mid.getUTCFullYear();
-    const t = y + (mid.getTime() - Date.UTC(y, 0, 1)) / (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1));
-    return { t, label: `THE SUN ABOVE · ${fmtDate(windowDate(sun, 0)).toUpperCase()} – ${fmtDate(windowDate(sun, sun.days - 1)).toUpperCase()}` };
-  }, [sun]);
+  const [index, setIndex] = useState<SunIndex | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(asset(1, "sun.json"))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((d: SunIndex) => live && setIndex(d))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  // One clock for the Sun and the strip's white line. With reduced motion it stands still until dragged.
+  const clock = useMemo(() => (index ? createClock(index, !reduce) : null), [index, reduce]);
   const rise = (delay: number) =>
     reduce ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.7, delay } };
   return (
@@ -46,10 +52,10 @@ function Hero() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1.2, ease: [0.2, 0.7, 0.2, 1] }}
           >
-            <SunDisk data={sun} />
+            <SunDisk clock={clock} />
           </motion.div>
         </div>
-        <ButterflyStrip mark={mark} />
+        <ButterflyStrip clock={clock} />
       </div>
     </section>
   );

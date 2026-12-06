@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useReducedMotion } from "motion/react";
 import { asset } from "../data/load";
+import { dateOf, dayOfDecimalYear, decimalYear, fmtDate, type SunClock } from "./sunClock";
 
 interface Points {
   n: number;
@@ -16,8 +17,9 @@ const SWEEP_MS = 9000;
 
 // The real butterfly diagram: every first observation in the Week 1 event table, drawn in
 // time order like a sweep through the catalog. Canvas, because 22k SVG nodes would be slow.
-// `mark` points at the weeks the Sun above shows, once the sweep has passed them.
-export function ButterflyStrip({ mark }: { mark?: { t: number; label: string } }) {
+// The white line is the date the Sun above shows: it follows the Sun's clock, and dragging it (or the
+// arrow keys) moves the Sun to another day.
+export function ButterflyStrip({ clock }: { clock: SunClock | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [data, setData] = useState<Points | null>(null);
   const [year, setYear] = useState<number | null>(null);
@@ -76,30 +78,9 @@ export function ButterflyStrip({ mark }: { mark?: { t: number; label: string } }
         ctx.fillRect(x(data.t[i]), y(data.lat[i]), 1.4, 1.4);
       }
     };
-    const drawMark = () => {
-      if (!mark) return;
-      const mx = Math.round(x(mark.t)) + 0.5;
-      ctx.strokeStyle = "rgba(241,233,218,0.85)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(mx, 4);
-      ctx.lineTo(mx, h - 4);
-      ctx.stroke();
-      ctx.font = "10px 'IBM Plex Mono', monospace";
-      ctx.fillStyle = "rgba(241,233,218,0.85)";
-      // The full label on whichever side has room; on narrow screens, only the part before " · ".
-      const fits = (s: string) => mx + 6 + ctx.measureText(s).width < w || mx - 6 - ctx.measureText(s).width > 0;
-      const text = fits(mark.label) ? mark.label : mark.label.split(" · ")[0];
-      const right = mx + 6 + ctx.measureText(text).width < w;
-      ctx.textAlign = right ? "left" : "right";
-      ctx.fillText(text, right ? mx + 6 : mx - 6, h - 8);
-      ctx.textAlign = "left";
-    };
-
     drawBase();
     if (reduce || swept.current) {
       drawRange(0, data.n);
-      drawMark();
       setYear(null);
       return;
     }
@@ -115,26 +96,99 @@ export function ButterflyStrip({ mark }: { mark?: { t: number; label: string } }
       drawn = target;
       setYear(p < 1 ? Math.round(data.t[Math.max(0, target - 1)]) : null);
       if (p < 1) raf = requestAnimationFrame(tick);
-      else {
-        swept.current = true;
-        drawMark();
-      }
+      else swept.current = true;
     };
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
       if (drawn > 0) swept.current = true; // interrupted by a resize: do not restart the sweep
     };
-  }, [data, reduce, width, mark]);
+  }, [data, reduce, width]);
+
+  // ---------- the white line ----------
+  const line = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState<number | null>(null); // the line's day, refreshed once per day
+  const dragging = useRef(false);
+
+  useEffect(() => {
+    if (!clock) return;
+    let raf = 0;
+    let last = NaN;
+    const tick = () => {
+      const day = clock.day();
+      const el = line.current;
+      if (el && width) {
+        const px = ((decimalYear(clock.index, day) - T0) / (T1 - T0)) * width;
+        el.style.transform = `translateX(${px.toFixed(1)}px)`;
+        el.classList.toggle("flip", px > width - 110);
+      }
+      if (Math.floor(day) !== last) setShown((last = Math.floor(day)));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [clock, width]);
+
+  const dayAt = (clientX: number) => {
+    const box = canvas.current!.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (clientX - box.left) / box.width));
+    return dayOfDecimalYear(clock!.index, T0 + f * (T1 - T0));
+  };
+  const grab = (e: PointerEvent<HTMLDivElement>) => {
+    if (!clock || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragging.current = true;
+    clock.hold(true);
+    clock.set(dayAt(e.clientX));
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => dragging.current && clock?.set(dayAt(e.clientX));
+  const release = () => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    clock?.hold(false);
+  };
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!clock) return;
+    const step = { ArrowLeft: -27, ArrowRight: 27, ArrowDown: -27, ArrowUp: 27, PageDown: -365, PageUp: 365 }[e.key];
+    const to = e.key === "Home" ? 0 : e.key === "End" ? clock.index.days - 1 : step !== undefined ? clock.day() + (e.shiftKey ? Math.sign(step) * 365 : step) : null;
+    if (to === null) return;
+    e.preventDefault();
+    clock.set(to);
+  };
 
   const span = data ? `, ${Math.floor(data.t[0])} to ${Math.floor(data.t[data.n - 1])}` : "";
+  const date = clock && shown !== null ? fmtDate(dateOf(clock.index, shown)) : "";
   return (
-    <div className="strip" role="img" aria-label={`Butterfly diagram: latitude of each sunspot group at first observation, cycles 12 to 23${span}`}>
-      <span className="axis-note">
-        FIRST OBSERVATIONS · CYCLES 12–23{span.toUpperCase().replace(", ", " · ").replace(" TO ", "–")} · {data ? data.n.toLocaleString("en-US") : "…"} GROUPS, ONE DOT EACH
-        {year !== null && <> · <span style={{ color: "var(--gold)" }}>{year}</span></>}
-      </span>
-      <canvas ref={canvas} style={{ display: "block", width: "100%", height: 150 }} />
-    </div>
+    <>
+      <div className="strip" onPointerDown={grab} onPointerMove={move} onPointerUp={release} onPointerCancel={release}>
+        <span className="axis-note">
+          FIRST OBSERVATIONS · CYCLES 12–23{span.toUpperCase().replace(", ", " · ").replace(" TO ", "–")} · {data ? data.n.toLocaleString("en-US") : "…"} GROUPS, ONE DOT EACH
+          {year !== null && <> · <span style={{ color: "var(--gold)" }}>{year}</span></>}
+        </span>
+        <canvas
+          ref={canvas}
+          role="img"
+          aria-label={`Butterfly diagram: latitude of each sunspot group at first observation, cycles 12 to 23${span}`}
+          style={{ display: "block", width: "100%", height: 150 }}
+        />
+        {clock && (
+          <div
+            ref={line}
+            className="strip-line"
+            role="slider"
+            tabIndex={0}
+            aria-label="Date shown on the Sun"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(clock.index.days - 1)}
+            aria-valuenow={shown ?? 0}
+            aria-valuetext={date}
+            onKeyDown={key}
+          >
+            <span className="strip-date">{date}</span>
+          </div>
+        )}
+      </div>
+      {clock && <p className="strip-hint">Drag the white line to choose a date. The Sun above jumps to that day and keeps turning.</p>}
+    </>
   );
 }

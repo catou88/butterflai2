@@ -9,6 +9,10 @@ export const GLOSSARY = {
     term: "Emergence",
     def: "The moment a new sunspot group comes up through the surface. Nobody records this moment. We use the first observation as an estimate.",
   },
+  catalogPositions: {
+    term: "Catalog positions",
+    def: "Each group is drawn where the sunspot catalog measured it on that day: its latitude, its place on the disk and its area. Between daily measurements, groups move smoothly. The spots inside a group are drawn for illustration only. The disk shows every recorded group, including small ones that the butterfly diagram leaves out.",
+  },
   butterfly: {
     term: "Butterfly diagram",
     def: "A plot of sunspot latitude against time. Each cycle starts near ±30° and moves toward the equator. The shape looks like butterfly wings.",

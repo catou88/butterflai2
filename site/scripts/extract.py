@@ -212,20 +212,22 @@ def week5_extras() -> None:
     print(f"week 5: wrote amplitudes.json ({', '.join(amps)})")
 
 
-# The About page's Sun shows four real weeks of the catalog: every group on the disk, at its measured
-# latitude, longitude and area. 5 Oct 1957 starts the 28 days with the most groups in cycle 19.
-# Illustration only: the program's models do not use longitude (it is deferred).
-SUN_WINDOW_START = "1957-10-05"
-SUN_WINDOW_DAYS = 28
+# The About page's Sun replays the catalog day by day, 1878 to 2008 (the butterfly strip's years): every
+# recorded group at its measured latitude, longitude and area. One file per year, loaded as the reader
+# moves through time. Illustration only: the program's models do not use longitude (it is deferred).
+SUN_FIRST_YEAR, SUN_LAST_YEAR = 1878, 2008
+SUN_START = "1957-10-05"             # where the replay begins: the busiest four weeks of cycle 19
+SUN_EDGE_DAYS = 2                    # each year's file overlaps its neighbours, so motion is continuous
 CARRINGTON_EPOCH_JD = 2398167.4      # start of Carrington rotation 1 (1853 Nov 9)
 CARRINGTON_SYNODIC_DAYS = 27.2753    # mean synodic rotation period
 
 
-def sun_window() -> dict:
+def sun_years() -> dict:
     """Daily group positions for the hero Sun, as central-meridian distance (CMD) and latitude.
 
-    CMD = Carrington longitude minus the Carrington longitude of the central meridian. The mean-period
-    formula ignores Earth's orbital eccentricity, which shifts CMD by about a degree at most.
+    Days count from 1 Jan of SUN_FIRST_YEAR, UTC. CMD = Carrington longitude minus the Carrington longitude
+    of the central meridian; the mean-period formula ignores Earth's orbital eccentricity, which shifts
+    CMD by about a degree at most. Writes public/data/week01/sun/YYYY.json and returns the index.
     """
     import numpy as np
     import pandas as pd
@@ -238,9 +240,9 @@ def sun_window() -> dict:
         minute=obs["minute"].fillna(0).astype(int),
         second=obs["second"].fillna(0).astype(int).clip(upper=59),
     ))
-    start = pd.Timestamp(SUN_WINDOW_START)
-    obs["d"] = (stamp - start) / pd.Timedelta(days=1)
-    jd = start.to_julian_date() + obs["d"]
+    epoch = pd.Timestamp(f"{SUN_FIRST_YEAR}-01-01")
+    obs["d"] = (stamp - epoch) / pd.Timedelta(days=1)
+    jd = epoch.to_julian_date() + obs["d"]
     center = (360.0 - ((jd - CARRINGTON_EPOCH_JD) / CARRINGTON_SYNODIC_DAYS % 1.0) * 360.0) % 360.0
     obs["cmd"] = (obs["longitude"] - center + 180.0) % 360.0 - 180.0
 
@@ -249,39 +251,40 @@ def sun_window() -> dict:
     if visible < 0.99:
         raise SystemExit(f"only {visible:.1%} of catalog rows have |CMD| <= 90°; longitude convention changed?")
 
-    # Two days either side, so motion is continuous at the window's edges.
-    win = obs[(obs["d"] >= -2) & (obs["d"] < SUN_WINDOW_DAYS + 2)].copy()
-    days_seen = set(np.floor(win.loc[win["d"].between(0, SUN_WINDOW_DAYS, inclusive="left"), "d"]).astype(int))
-    if days_seen != set(range(SUN_WINDOW_DAYS)):
-        raise SystemExit(f"sun window: no catalog rows on {sorted(set(range(SUN_WINDOW_DAYS)) - days_seen)}")
-
     # Some groups are measured twice on one day (two surveys); average them into one daily position.
-    win["day"] = np.floor(win["d"]).astype(int)
-    daily_pos = win.groupby(["uniqueID", "day"], sort=True).agg(
-        d=("d", "mean"), lat=("latitude", "mean"), cmd=("cmd", "mean"), area=("correctedArea", "mean"),
-        cycle=("CYCLE", "first"))
-    groups = []
-    for gid, rows in daily_pos.groupby(level=0, sort=False):
-        rows = rows.sort_values("d")
-        cycle = rows["cycle"].dropna()
-        groups.append({
-            "id": gid,
-            "cycle": int(cycle.iloc[0]) if len(cycle) else None,
-            "obs": [[round(float(r.d), 3), round(float(r.lat), 1), round(float(r.cmd), 1), round(float(r.area))]
-                    for r in rows.itertuples()],
-        })
-    groups.sort(key=lambda g: g["obs"][0][0])
-    in_window = sum(any(0 <= o[0] < SUN_WINDOW_DAYS for o in g["obs"]) for g in groups)
-    print(f"sun window: {SUN_WINDOW_START} + {SUN_WINDOW_DAYS} d, {in_window} groups on the disk, "
-          f"{visible:.2%} of all catalog rows within 90° of the central meridian")
-    return {"start": SUN_WINDOW_START, "days": SUN_WINDOW_DAYS, "groups": groups}
+    obs["day"] = np.floor(obs["d"]).astype(int)
+    pos = (obs.groupby(["uniqueID", "day"], sort=False)
+              .agg(d=("d", "mean"), lat=("latitude", "mean"), cmd=("cmd", "mean"), area=("correctedArea", "mean"))
+              .reset_index()
+              .sort_values(["uniqueID", "d"]))
+    pos["row"] = [[round(float(d), 2), round(float(la), 1), round(float(c), 1), round(float(a))]
+                  for d, la, c, a in zip(pos["d"], pos["lat"], pos["cmd"], pos["area"])]
+    tracks = pos.groupby("uniqueID", sort=False).agg(first=("d", "min"), last=("d", "max"), rows=("row", list))
+
+    end = (pd.Timestamp(f"{SUN_LAST_YEAR + 1}-01-01") - epoch).days
+    out = SITE / "public" / "data" / "week01" / "sun"
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.json"):
+        old.unlink()
+    total = 0
+    for year in range(SUN_FIRST_YEAR, SUN_LAST_YEAR + 1):
+        lo = (pd.Timestamp(f"{year}-01-01") - epoch).days - SUN_EDGE_DAYS
+        hi = (pd.Timestamp(f"{year + 1}-01-01") - epoch).days + SUN_EDGE_DAYS
+        sel = tracks[(tracks["last"] >= lo) & (tracks["first"] < hi)]
+        groups = [[gid, rows] for gid, rows in zip(sel.index, sel["rows"])]
+        (out / f"{year}.json").write_text(json.dumps(groups, separators=(",", ":")))
+        total += len(groups)
+    print(f"sun: {SUN_FIRST_YEAR}-{SUN_LAST_YEAR}, {total:,} group-years in "
+          f"{SUN_LAST_YEAR - SUN_FIRST_YEAR + 1} files; {visible:.2%} of catalog rows within 90° of the central meridian")
+    return {"epoch": f"{SUN_FIRST_YEAR}-01-01", "first_year": SUN_FIRST_YEAR, "last_year": SUN_LAST_YEAR,
+            "days": end, "start_day": (pd.Timestamp(SUN_START) - epoch).days}
 
 
 def main() -> None:
     week1 = copy_week(1)
     points = butterfly_points(week1["events"])
     (SITE / "public" / "data" / "week01" / "butterfly.json").write_text(json.dumps(points, separators=(",", ":")))
-    (SITE / "public" / "data" / "week01" / "sun.json").write_text(json.dumps(sun_window(), separators=(",", ":")))
+    (SITE / "public" / "data" / "week01" / "sun.json").write_text(json.dumps(sun_years(), separators=(",", ":")))
     copy_week(2)
     copy_week(3, drop=WEEK3_HEAVY)
     week3_extras()

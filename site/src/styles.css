@@ -162,6 +162,18 @@ section { padding: clamp(3rem, 7vw, 5.5rem) 0; }
 /* butterfly strip */
 .strip { position: relative; margin-top: 2.5rem; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
 .strip .axis-note { position: absolute; left: 0; top: .5rem; font: .66rem var(--font-mono); color: var(--muted); letter-spacing: .08em; }
+.strip .axis-note { pointer-events: none; }
+.strip { cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.strip-line { position: absolute; top: 0; bottom: 0; left: -12px; width: 24px; cursor: ew-resize; touch-action: none; outline: none; will-change: transform; }
+.strip-line::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: rgba(241, 233, 218, .92); box-shadow: 0 0 8px rgba(255, 197, 107, .55); }
+.strip-line::after { content: ""; position: absolute; left: 6px; top: 50%; width: 12px; height: 22px; margin-top: -11px; border-radius: 6px; background: #f1e9da; box-shadow: 0 0 0 3px rgba(7, 7, 11, .6); }
+.strip-line:hover::after, .strip-line:focus-visible::after { background: var(--gold); }
+.strip-line:focus-visible::before { background: var(--gold); }
+.strip-date { position: absolute; bottom: 6px; left: 20px; white-space: nowrap; font: .66rem var(--font-mono); letter-spacing: .06em; color: #f1e9da; background: rgba(7, 7, 11, .8); padding: .1rem .35rem; border-radius: 3px; pointer-events: none; }
+.strip-line.flip .strip-date { left: auto; right: 20px; }
+.strip-hint { max-width: none; margin: .55rem 0 0; font: .7rem var(--font-mono); color: var(--muted); letter-spacing: .02em; }
+.sun-caption { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; text-align: center; font: .72rem var(--font-mono); color: var(--muted); }
+.sun-date { color: var(--gold); }
 
 /* ---------- Stats ---------- */
 .stats { display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
