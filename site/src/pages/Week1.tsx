@@ -22,17 +22,17 @@ import type { Week1Metrics } from "../data/week1";
 // The page follows the usual stages of a data analysis (after CRISP-DM: understand the problem, understand
 // the data, prepare it, model, evaluate), in the order of the Week 1 notebook. The side timeline lists them.
 const RAIL: RailStep[] = [
-  { id: "question", label: "Understanding the problem" },
-  { id: "ideas", label: "Key concepts" },
-  { id: "data", label: "Data exploration" },
-  { id: "baseline", label: "Baseline model" },
-  { id: "prep", label: "Data preparation" },
-  { id: "explore", label: "Exploratory analysis" },
-  { id: "validate", label: "Method validation" },
-  { id: "results", label: "Results" },
-  { id: "analysis", label: "Interpretation" },
-  { id: "questions", label: "Q&A" },
-  { id: "limits", label: "Limitations" },
+  { id: "question", label: "Understanding the problem", group: "Overview" },
+  { id: "ideas", label: "Key concepts", group: "Overview" },
+  { id: "data", label: "Data exploration", group: "ButterflAI 1.0 recap" },
+  { id: "baseline", label: "Baseline model", group: "ButterflAI 1.0 recap" },
+  { id: "prep", label: "Data preparation", group: "ButterflAI 2.0 analysis" },
+  { id: "explore", label: "Exploratory analysis", group: "ButterflAI 2.0 analysis" },
+  { id: "validate", label: "Method validation", group: "ButterflAI 2.0 analysis" },
+  { id: "results", label: "Results", group: "ButterflAI 2.0 analysis" },
+  { id: "analysis", label: "Interpretation", group: "Conclusions" },
+  { id: "questions", label: "Q&A", group: "Conclusions" },
+  { id: "limits", label: "Limitations", group: "Conclusions" },
 ];
 
 // The steps of the analysis, grouped by stage, in the order a reader meets them.
@@ -762,7 +762,7 @@ function Concepts() {
   );
 }
 
-function Header() {
+function Header({ children }: { children?: ReactNode }) {
   const reduce = useReducedMotion();
   return (
     <section id="question" className="hero week-hero" style={{ paddingBottom: "1rem" }}>
@@ -772,15 +772,92 @@ function Header() {
             <span className="label">Week 1 · Phase A · Classical</span>
           </div>
           <h1 className="one-line">The butterfly as a <em>counting process</em></h1>
-          <p className="lede" style={{ marginTop: "1.2rem" }}>
-            <strong>The question:</strong> is sunspot emergence consistent with a memoryless (<Term k="poisson">Poisson</Term>) process? At which timescales?
-          </p>
-          <p>
+          <p style={{ marginTop: "1.2rem" }}>
             This week makes a list of event times from the catalog. Then it measures the variation of the counts in windows from 1 day to 730 days. It compares the result with artificial data.
           </p>
         </motion.div>
+        {children}
       </div>
     </section>
+  );
+}
+
+// The question of the week on the front of a card, and the short answer on the back. A click turns it.
+// The card uses the same glass panel as the rest of the page, with a warm tint.
+function QuestionCard({ d }: { d: DerivedValues }) {
+  const reduce = useReducedMotion();
+  const [back, setBack] = useState(false);
+  const face = (isBack: boolean) => ({
+    initial: false as const,
+    animate: reduce ? { opacity: back === isBack ? 1 : 0 } : { rotateY: (back ? 180 : 0) + (isBack ? 180 : 0) },
+    transition: reduce ? { duration: 0.2 } : { duration: 0.6, ease: [0.4, 0, 0.2, 1] as const },
+  });
+  return (
+    <div className="w1-flip">
+      <motion.div className="panel w1-face" aria-hidden={back} {...face(false)}>
+        <span className="label">The question</span>
+        <p className="w1-q">
+          Is sunspot emergence consistent with a memoryless{" "}
+          <span style={{ whiteSpace: "nowrap" }}>
+            (<Term k="poisson">Poisson</Term>)
+          </span>{" "}
+          process? At which timescales?
+        </p>
+        <button type="button" className="w1-turn" onClick={() => setBack(true)} tabIndex={back ? -1 : 0}>
+          Show the short answer <span aria-hidden="true">↻</span>
+        </button>
+      </motion.div>
+      <motion.div className="panel w1-face w1-back" aria-hidden={!back} {...face(true)}>
+        <span className="label">The short answer</span>
+        <p>
+          <strong>Partly.</strong> At 1-day windows, the counts are close to Poisson, but the Sun varies {d.exMin.text}% to {d.exMax.text}% more than simulations with the same changing
+          rate. At wide windows, F becomes large, but a changing rate alone can explain it. Near one solar rotation (about 27 days), the answer depends on how we estimate the rate.
+        </p>
+        <p>
+          <strong>Why Week 2.</strong> This week estimated the changing rate by smoothing, and the answer changed with the smoothing width. Week 2 fits the rate directly to the event
+          times. Then it tests the fit with a method that has no smoothing width.
+        </p>
+        <button type="button" className="w1-turn" onClick={() => setBack(false)} tabIndex={back ? 0 : -1}>
+          <span aria-hidden="true">↺</span> Show the question
+        </button>
+      </motion.div>
+    </div>
+  );
+}
+
+// The end of the 1.0 recap: the answer to "How good is the old model?", and why it leads to the 2.0 analysis.
+function Verdict10({ m, d }: { m: Week1Metrics; d: DerivedValues }) {
+  return (
+    <Reveal className="w1-verdict">
+      <h3 className="w1-verdict-title">How good is the old model? It describes latitude, but not timing</h3>
+      <div className="w1-bridge">
+        <div className="panel">
+          <span className="label">What the 1.0 model does</span>
+          <h4>It predicts where groups appear</h4>
+          <p>
+            The 1.0 model gives the probability of each latitude at a time, if a group appears. Steps 4 to 6 drew it on the data and scored it on latitude only.
+          </p>
+          <p style={{ marginBottom: 0 }}>
+            Its <Term k="hardGate">hard gate</Term> gives zero probability to {m.legacy_impossible_events} observed groups ({d.impossiblePct.text}%). Thus, its full score is infinite.
+            For the other groups, the mean score is {m.legacy_finite_nll.toFixed(4)} nats per event. The EMD gives the distance between its latitudes and the observed latitudes.
+          </p>
+        </div>
+        <div className="w1-bridge-arrow" aria-hidden="true">
+          →
+        </div>
+        <div className="panel w1-bridge-new">
+          <span className="label">What it cannot do</span>
+          <h4>It cannot say when, or how many</h4>
+          <p>
+            The model does not give how many groups appear, or when they appear. Thus, it cannot make a solar cycle by itself. ButterflAI 2.0 models emergence as a{" "}
+            <Term k="pointProcess">point process</Term>: a list of arrival times and latitudes, with a rate.
+          </p>
+          <p style={{ marginBottom: 0 }}>
+            Before we fit a rate, we must know the type of random process. Thus, the 2.0 analysis below asks if the arrival times are memoryless, and at which timescales.
+          </p>
+        </div>
+      </div>
+    </Reveal>
   );
 }
 
@@ -811,7 +888,9 @@ export function Week1() {
 
   return (
     <>
-      <Header />
+      <Header>
+        <QuestionCard d={d} />
+      </Header>
 
       <section style={{ paddingTop: "1rem", paddingBottom: "2rem" }}>
         <div className="wrap">
@@ -823,23 +902,6 @@ export function Week1() {
               <Stat value={d.f1N.value} format={(v) => v.toFixed(3)} label={`Fano factor at 1-day windows, north (south: ${d.f1S.text}). Weighted mean over the wings`} hot />
               <Stat value={d.fLastN.value} format={(v) => v.toFixed(2)} label={`Fano factor at ${lastDelta}-day windows, north (south: ${d.fLastS.text}). Weighted mean over the wings`} hot />
             </div>
-          </Reveal>
-        </div>
-      </section>
-
-      <section style={{ paddingTop: 0, paddingBottom: "2rem" }}>
-        <div className="wrap">
-          <Reveal className="panel w1-short">
-            <span className="label">The short answer</span>
-            <p>
-              <strong>Partly.</strong> At 1-day windows, the counts are close to Poisson, but the Sun varies {d.exMin.text}% to {d.exMax.text}% more than simulations with the same
-              changing rate. At wide windows, F becomes large, but a changing rate alone can explain it. Near one solar rotation (about 27 days), the answer depends on how we estimate the
-              rate.
-            </p>
-            <p style={{ marginBottom: 0 }}>
-              <strong>Why Week 2.</strong> This week estimated the changing rate by smoothing, and the answer changed with the smoothing width. Week 2 fits the rate directly to the event
-              times. Then it tests the fit with a method that has no smoothing width.
-            </p>
           </Reveal>
         </div>
       </section>
@@ -880,6 +942,7 @@ export function Week1() {
             </p>
           </Reveal>
           <Stage id="baseline" all={A} />
+          <Verdict10 m={m} d={d} />
         </div>
       </section>
 

@@ -930,11 +930,38 @@ body::after {
   .astep-next { grid-template-columns: minmax(0, 1fr); row-gap: .4rem; margin-left: 0; }
 }
 
-/* Week 1: the short answer under the stats, and the direct answer in Interpretation. */
-.w1-short { border-color: #ffc56b66; }
-.w1-short .label { display: block; margin-bottom: .6rem; }
-.w1-short p { max-width: 80ch; }
+/* Week 1: the question card that turns to show the short answer, and the 1.0 to 2.0 bridge. */
+.w1-flip { display: grid; margin-top: 1.6rem; perspective: 1600px; }
+.w1-face { grid-area: 1 / 1; display: flex; flex-direction: column; gap: .9rem; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* The same glass as the other panels, with a light warm tint at the top left. */
+.w1-face.panel { background: radial-gradient(90% 120% at 0% 0%, #ff8a1f17, #ff8a1f00 60%), linear-gradient(155deg, #ffffff12 0%, #ffffff06 38%, #ffffff03 64%, #ffffff09 100%); }
+.w1-face .label { display: block; }
+.w1-face p { max-width: none; margin: 0; }
+.w1-q { margin: auto 0 !important; font: 500 clamp(1.3rem, 2.4vw, 1.8rem)/1.35 var(--font-display); color: var(--ink); }
+.w1-turn { all: unset; cursor: pointer; align-self: flex-start; padding: .45rem .95rem; border: 1px solid #ffc56b66; border-radius: 999px; font: 500 .76rem var(--font-mono); color: var(--gold); transition: background .2s, border-color .2s; }
+.w1-turn:hover { background: #ffc56b14; border-color: #ffc56baa; }
+.w1-turn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.w1-face[aria-hidden="true"] { pointer-events: none; }
+.w1-verdict { margin-top: 2.6rem; }
+.w1-verdict-title { margin: 0 0 1rem; font-size: 1.35rem; }
+.w1-bridge h4 { margin: .35rem 0 .7rem; font: 600 1.08rem var(--font-display); color: var(--ink); }
+/* Data exploration: the text follows the title block closely. */
+#data .section-head { margin-bottom: 1.2rem; }
+#data .section-head .lede { margin-bottom: 0; }
+#data .section-head .sketch { top: -2.9rem; }
+.w1-bridge { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 1rem; align-items: stretch; }
+.w1-bridge .label { display: block; }
+.w1-bridge-new { border-color: #ffc56b66; }
+.w1-bridge-arrow { align-self: center; font: 1.6rem var(--font-mono); color: var(--amber); }
+@media (max-width: 760px) { .w1-bridge { grid-template-columns: 1fr; } .w1-bridge-arrow { justify-self: center; transform: rotate(90deg); } }
 .w1-answer { margin-bottom: 2.2rem; border-color: #ffc56b66; }
 .w1-answer p, .w1-answer li { max-width: 78ch; }
 .w1-answer ul { margin: .4rem 0 1rem; padding-left: 1.2rem; display: grid; gap: .6rem; color: var(--ink-2); }
 .w1-answer-sub { margin: 0 0 1rem; font-size: 1.25rem; }
+
+/* Rail groups: a small heading above the first stage of each group (wide screens only). */
+.rail-group { display: none; }
+@media (min-width: 1100px) {
+  .rail-group { display: block; margin: 0 0 .35rem 1.6rem; font: 600 .6rem var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); white-space: nowrap; }
+  .rail-first { padding-top: .2rem; }
+}
