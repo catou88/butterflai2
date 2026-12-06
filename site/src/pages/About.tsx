@@ -96,7 +96,6 @@ function Syllabus() {
         </ol>
       </div>
       <p className="syl-hint">Swipe sideways to see all {WEEKS.length} weeks →</p>
-      <p className="syl-hint syl-hint-hover">Point to a week to see its goal.</p>
       {/* The space under the timeline opens only while a week is open, and closes again after. */}
       <AnimatePresence initial={false}>
         {week && (
