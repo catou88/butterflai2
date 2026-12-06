@@ -1,13 +1,23 @@
+import { useMemo } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ButterflyStrip } from "../components/ButterflyStrip";
 import { Reveal } from "../components/Reveal";
-import { SunDisk } from "../components/SunDisk";
+import { SunDisk, fmtDate, useSunWindow, windowDate } from "../components/SunDisk";
 import { Term } from "../components/Term";
 import { LINKS, QUESTIONS, WEEKS } from "../content/program";
 import { href } from "../router";
 
 function Hero() {
   const reduce = useReducedMotion();
+  const sun = useSunWindow();
+  // Where the Sun's four weeks sit in the butterfly strip, as a decimal year (the strip's time axis).
+  const mark = useMemo(() => {
+    if (!sun) return undefined;
+    const mid = windowDate(sun, sun.days / 2);
+    const y = mid.getUTCFullYear();
+    const t = y + (mid.getTime() - Date.UTC(y, 0, 1)) / (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1));
+    return { t, label: `THE SUN ABOVE · ${fmtDate(windowDate(sun, 0)).toUpperCase()} – ${fmtDate(windowDate(sun, sun.days - 1)).toUpperCase()}` };
+  }, [sun]);
   const rise = (delay: number) =>
     reduce ? {} : { initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.7, delay } };
   return (
@@ -36,10 +46,10 @@ function Hero() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1.2, ease: [0.2, 0.7, 0.2, 1] }}
           >
-            <SunDisk />
+            <SunDisk data={sun} />
           </motion.div>
         </div>
-        <ButterflyStrip />
+        <ButterflyStrip mark={mark} />
       </div>
     </section>
   );
@@ -146,7 +156,7 @@ export function About() {
               <p>
                 I am a participant in ButterflAI 2.0. I completed Homework 1–6 (Tasks 1–67) in my fork of the course repository. Each homework has an executed notebook, a results report and a metrics file.
               </p>
-              <p>This site explains that work in plain language. Weeks 1 to 5 are complete. The other weeks will follow.</p>
+              <p>This site explains that work in plain language. Weeks 1 to 6 are complete. Weeks 7 and 8 will follow.</p>
               <p style={{ marginBottom: 0 }}>
                 GitHub: <a href={LINKS.profile}>catou88</a> · Fork: <a href={LINKS.fork}>catou88/butterflai2</a>
               </p>
@@ -154,7 +164,7 @@ export function About() {
             <Reveal className="panel" delay={0.08}>
               <div className="label" style={{ marginBottom: ".8rem" }}>How to read this site</div>
               <ul className="checklist" style={{ marginTop: ".4rem" }}>
-                <li>Each tab is one week. Weeks 1 to 5 are complete. Week 6 is coming soon.</li>
+                <li>Each tab is one week. Weeks 1 to 6 are complete. Weeks 7 and 8 are still to come.</li>
                 <li>Words with a dashed underline have a definition. Point to them or select them.</li>
                 <li>Numbers come from the files I submitted, at the precision those files report.</li>
                 <li>Each week says what the results show, and also what they do not show.</li>
