@@ -134,20 +134,31 @@ export function About() {
               <strong>Phase A</strong> (weeks 1–4) builds a classical model. <strong>Phase B</strong> (weeks 5–8) replaces the belt with a neural network and tests for memory. Each phase ends with a scoreboard on held-out solar cycles.
             </p>
           </Reveal>
-          <div className="week-index">
-            {WEEKS.map((w, i) => (
-              <Reveal key={w.number} delay={(i % 4) * 0.05}>
-                <a className={`week-card${w.status === "full" ? " ready" : ""}`} href={href({ page: "week", week: w.number })}>
-                  <span className="week-card-top">
-                    <span className="label">Week {w.number} · Phase {w.phase}</span>
-                    <span className={`status status-${w.status}`}>{w.status === "full" ? "Ready" : w.status === "stub" ? "Soon" : "Empty"}</span>
-                  </span>
-                  <strong>{w.title}</strong>
-                  <span style={{ fontSize: ".88rem" }}>{w.deliverable}</span>
-                </a>
-              </Reveal>
-            ))}
-          </div>
+          <Reveal>
+            <div className="syl">
+              <div className="syl-line" aria-hidden="true" />
+              <div className="syl-scroll">
+                <div className="syl-phases" aria-hidden="true">
+                  <span>Phase A · classical</span>
+                  <span>Phase B · neural</span>
+                </div>
+                <ol className="syl-track">
+                  <span className="syl-progress" aria-hidden="true" style={{ left: `${50 / WEEKS.length}%`, width: `${(100 * Math.max(0, WEEKS.map((w) => w.status).lastIndexOf("full"))) / WEEKS.length}%` }} />
+                  {WEEKS.map((w) => (
+                    <li key={w.number}>
+                      <a className={`syl-week ${w.status}`} href={href({ page: "week", week: w.number })} title={w.deliverable}>
+                        <span className="syl-dot" aria-hidden="true" />
+                        <span className="label">Week {w.number}</span>
+                        <strong>{w.title}</strong>
+                        <span className={`status status-${w.status}`}>{w.status === "full" ? "Ready" : w.status === "stub" ? "Soon" : "Empty"}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <p className="syl-hint">Swipe sideways to see all {WEEKS.length} weeks →</p>
+            </div>
+          </Reveal>
         </div>
       </section>
 

@@ -461,7 +461,6 @@ export function IdeasFigure({ focus, setFocus }: { focus: Idea | null; setFocus:
           </div>
         </div>
       )}
-      <p className="ideas-caption">Diagrams 3 and 4 use real data: every first appearance in the north wing of cycle {WING_CYCLE}, from the Week 1 event table. Diagrams 1 and 2 are an illustration.</p>
     </div>
   );
 }

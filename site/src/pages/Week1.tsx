@@ -199,7 +199,11 @@ function Concepts() {
   return (
     <>
       <IdeasFigure focus={focus} setFocus={setFocus} />
-      <div className="grid-2">
+      <div className="takeaways-head">
+        <span className="label">Summary</span>
+        <h3>Main takeaways</h3>
+      </div>
+      <div className="takeaways">
         {cards.map((c, i) => (
           <Reveal key={c.t} delay={i * 0.06} className="panel">
             <div
