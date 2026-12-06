@@ -763,11 +763,13 @@ section:has(> .wrap > .asteps) + section { padding-top: clamp(2.5rem, 5vw, 4rem)
   .astep-n { flex-basis: auto; font-size: 2rem; }
   .astep-body { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
 }
-.formula .eq { font-size: .95rem; line-height: 2; padding: 1.1rem 1.4rem; border: 1px solid rgba(255, 196, 107, .22); border-radius: 14px; background: linear-gradient(160deg, rgba(255, 170, 70, .07), rgba(8, 7, 14, .6) 60%); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .05); backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--ink); }
+.formula .eq { padding: .1rem 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; overflow-x: auto; white-space: normal; font: 400 1.14rem/1.8 var(--font-body); letter-spacing: .01em; color: var(--ink); }
+.formula .eq > div { white-space: nowrap; }
+.formula .eq > div + div { margin-top: .15rem; }
 .formula .eq::before { display: none; }
 .eq-terms { display: grid; gap: .5rem; margin: 0 0 1.6rem; }
 .eq-terms > div { display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr); gap: .9rem; align-items: baseline; }
-.eq-terms dt { font: 500 .85rem var(--font-mono); color: var(--amber); white-space: nowrap; }
+.eq-terms dt { font: 500 .98rem/1.45 var(--font-body); color: var(--amber); white-space: nowrap; }
 .eq-terms dd { margin: 0; font-size: .95rem; color: var(--ink-2); }
 @media (max-width: 760px) {
   .rfig { grid-template-columns: minmax(0, 1fr); }

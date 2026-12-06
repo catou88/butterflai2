@@ -232,8 +232,8 @@ function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<Sta
         ),
         math: {
           lines: [
-            <>p(|λ| | A, s) = N(|λ|; μ(s), σ(μ(s), A))  if μ(s) ≤ μ₀(A)</>,
-            <>p(|λ| | A, s) = 0                         if μ(s) {">"} μ₀(A)</>,
+            <>p(|λ| | A, s) = N(|λ|; μ(s), σ(μ(s), A)),  if μ(s) ≤ μ₀(A)</>,
+            <>p(|λ| | A, s) = 0,  if μ(s) {">"} μ₀(A)</>,
             <>μ(s) = a · exp(−s / b)</>,
             <>μ₀(A) = a₀ · A + b₀</>,
           ],
