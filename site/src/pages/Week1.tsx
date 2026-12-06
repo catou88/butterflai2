@@ -1,7 +1,7 @@
 import { Sketch } from "../components/Sketch";
 import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { DataSnapshot } from "../components/DataSnapshot";
+import { DataSnapshot, GroupTrackExample } from "../components/DataSnapshot";
 import { FanoChart } from "../components/FanoChart";
 import { IDEA_ACCENT, IdeasFigure, type Idea } from "../components/IdeasFigure";
 import { Figure, type FigureInfo } from "../components/Figure";
@@ -22,8 +22,8 @@ import type { Week1Metrics } from "../data/week1";
 // the data, prepare it, model, evaluate), in the order of the Week 1 notebook. The side timeline lists them.
 const RAIL: RailStep[] = [
   { id: "question", label: "Understanding the problem" },
-  { id: "data", label: "Data exploration" },
   { id: "ideas", label: "Key concepts" },
+  { id: "data", label: "Data exploration" },
   { id: "baseline", label: "Baseline model" },
   { id: "prep", label: "Data preparation" },
   { id: "explore", label: "Exploratory analysis" },
@@ -33,214 +33,52 @@ const RAIL: RailStep[] = [
   { id: "limits", label: "Limitations" },
 ];
 
-interface Step {
-  n: number;
-  title: string;
-  what: ReactNode;
-  why: ReactNode;
-  result: ReactNode;
-}
-
-function steps(m: Week1Metrics, d: DerivedValues): Step[] {
-  return [
-    {
-      n: 1,
-      title: "Score the old latitude model",
-      what: (
-        <>Calculate the <Term k="nll" /> of the ButterflAI 1.0 model for the latitude of each group at peak area. Do not remove the events that the model calls impossible.</>
-      ),
-      why: <>A score without the worst events is not a fair score. Thus, we give the full score and the partial score.</>,
-      result: (
-        <>
-          <strong>{m.legacy_impossible_events} of {fmt.int(PEAK_AREA_GROUPS)}</strong> groups ({d.impossiblePct.text}%) are where the hard gate of the model is closed. Thus, the full NLL is{" "}
-          <strong>infinite</strong>. The mean for the finite events only is <strong>{m.legacy_finite_nll.toFixed(4)} <Term k="nats">nats</Term>/event</strong>. This value is not the score of the full model.
-        </>
-      ),
-    },
-    {
-      n: 2,
-      title: "Compare latitude distributions",
-      what: <>Calculate the <Term k="emd" /> between the observed latitudes and samples from the model, in windows of 1 year of <Term k="s">s</Term>.</>,
-      why: <>The EMD is always finite, and its unit is degrees. It does not use the time gate. Thus, it gives different information from the gated NLL.</>,
-      result: <>Twenty repetitions with different seeds show the Monte Carlo variation. They are not confidence intervals for the Sun.</>,
-    },
-    {
-      n: 3,
-      title: "Build the event table",
-      what: <>Keep one row for each group: its <strong>first observation</strong>. Use the largest area of the group for the selection.</>,
-      why: (
-        <>A <Term k="pointProcess" /> needs one event time for each group. The row with the peak area gives a good position, but a bad time.</>
-      ),
-      result: <>One event for each group. The part “From many rows to one event” above shows one example.</>,
-    },
-    {
-      n: 4,
-      title: "Select the analysis set and shift each clock",
-      what: (
-        <>Keep cycles 12–23 and groups larger than 30 <Term k="msh" />. Give each <Term k="hemicycle" /> its own clock <Term k="s">s</Term>.</>
-      ),
-      why: <>The number of small groups depends on the observatory and the period. The clock shifts, but it does not stretch. Thus, a long wing stays long.</>,
-      result: (
-        <>
-          <strong>{fmt.int(m.events)} groups</strong> in <strong>{m.hemicycles} hemicycles</strong>, over {m.hemicycle_years.toFixed(2)} <Term k="hemicycleYear">hemicycle-years</Term>. Mean:{" "}
-          <strong>{m.mean_events_per_hemicycle_year.toFixed(2)}</strong> first appearances per hemicycle-year.
-        </>
-      ),
-    },
-    {
-      n: 5,
-      title: "Draw the counting staircases",
-      what: <>Plot the <Term k="countingProcess" /> of each wing.</>,
-      why: <>The slope of the staircase is the local emergence rate. A steep part shows many new groups.</>,
-      result: <>Each wing has between 522 and 1,590 groups. The shape changes less than the height.</>,
-    },
-    {
-      n: 6,
-      title: "Measure the gaps between events",
-      what: <>Calculate each <Term k="gap" /> in one wing. Do not calculate a gap between two wings.</>,
-      why: <>The gaps show local behaviour. They also show properties of the catalog, not only of the Sun.</>,
-      result: (
-        <>
-          {fmt.int(m.gaps)} gaps: median 2.01 days, mean 4.19 days. <strong>{fmt.int(m.tied_gaps)} gaps ({fmt.pct(m.tied_gap_fraction)}) are exactly zero</strong>, because two groups have the same recorded time.
-        </>
-      ),
-    },
-    {
-      n: 7,
-      title: "Write the Fano factor estimator",
-      what: <>Count the events in equal windows of width Δ. Divide the variance of the counts by their mean. The result is the <Term k="fano" />.</>,
-      why: <>Two errors give wrong values at wide windows. Remove the last partial window. Use the unbiased variance: divide by K−1, not by K.</>,
-      result: <>Test counts that we made by hand check empty windows, window edges, short intervals and the variance formula.</>,
-    },
-    {
-      n: 8,
-      title: "Check the ruler on artificial data",
-      what: <>Simulate a constant-rate <Term k="poisson" />: 20 runs of 24 wings, with the rate and the spans of the data.</>,
-      why: <>Here, the estimator must give F ≈ 1. If it does not, its results for the Sun are not correct.</>,
-      result: (
-        <>
-          Mean F is between <strong>{d.poissonMin.text}</strong> and <strong>{d.poissonMax.text}</strong> at all widths. Thus, the check passes for this configuration. It is not a general proof.
-        </>
-      ),
-    },
-    {
-      n: 9,
-      title: "Compare with a changing-rate null",
-      what: (
-        <>Smooth the daily counts of each wing over 365 days or 91 days. Make new Poisson counts from this rate. These are two <Term k="nullModel">null models</Term>.</>
-      ),
-      why: <>A changing rate also makes F large. The null keeps the slow rate and removes clustering. Thus, only the excess above the null is important.</>,
-      result: <>These are simulations from estimated rates. They are not new observations, and they do not identify the true rate.</>,
-    },
-  ];
+// A formula, after the meaning of each of its symbols. Lines are shown as written; `terms` explains the symbols.
+interface EqSpec {
+  lines: ReactNode[];
+  terms: [ReactNode, ReactNode][];
 }
 
 interface Fig extends FigureInfo {
   read: ReactNode;
 }
 
-// The notebook's figures, each placed beside the task that makes it, with a short guide to reading it.
-const FIG: Record<string, Fig> = {
-  butterfly: {
-    src: asset(1, "fig1_butterfly.png"),
-    title: "Figure 1 · The butterfly diagram",
-    caption: "Cycles 12–23, one dot per group at peak area (22,089 groups).",
-    alt: "Butterfly diagram: sunspot latitude against year for cycles 12–23, coloured by cycle",
-    wide: true,
-    read: (
-      <>
-        <p>Each dot is one group, at the day of its largest area. The vertical axis is latitude. Each wing starts near ±30° and moves toward the equator.</p>
-        <p>
-          The wings of two cycles overlap in time. One cycle ends near the equator while the next cycle starts at high latitude. Thus, calendar time is not a good clock
-          for one wing. Each wing gets its own clock, <Term k="s">s</Term>.
-        </p>
-      </>
-    ),
-  },
-  legacy: {
-    src: asset(1, "fig2_legacy_model.png"),
-    title: "Figure 2 · The 1.0 model on three wings",
-    caption: "",
-    alt: "Three panels of latitude against s with the ButterflAI 1.0 mean curve and a gate-shut region",
-    wide: true,
-    read: (
-      <>
-        <p>The red line is the mean latitude that the model predicts. The pink band shows the spread of the model. The grey dots are the real groups.</p>
-        <p>
-          The model also has a gate. In the shaded strip on the left, the gate is closed and the model gives a probability of zero. But real groups occur in this strip.
-          The log of zero is minus infinity. Thus, the full NLL of Task 1 is infinite.
-        </p>
-      </>
-    ),
-  },
-  scores: {
-    src: asset(1, "fig3_metrics_by_window.png"),
-    title: "Figure 3 · One model, two scores",
-    caption: "",
-    alt: "Two line charts: NLL and Earth Mover's Distance against window centre in s",
-    read: (
-      <>
-        <p>Both scores are calculated in windows of 1 year of s. Left: the NLL, for the finite events only. Right: the EMD, in degrees. For both scores, lower is better.</p>
-        <p>Each score measures a different property of the model. Thus, compare where each score is highest. Do not use one score alone.</p>
-      </>
-    ),
-  },
-  stairs: {
-    src: asset(1, "fig4_staircases.png"),
-    title: "Figure 4 · Counting staircases",
-    caption: "",
-    alt: "Cumulative count staircases for each hemispheric cycle, north and south panels",
-    read: (
-      <>
-        <p>Each line is one wing. The line steps up by one at each new group. A steep part shows many new groups in a short time.</p>
-        <p>All wings are shallow before s = 0, steep near s = 0 to 2, and then flat. The height changes from wing to wing more than the shape.</p>
-      </>
-    ),
-  },
-  gaps: {
-    src: asset(1, "fig5_gaps.png"),
-    title: "Figure 5 · Gaps between first observations",
-    caption: "",
-    alt: "Histogram of inter-arrival times between first observations",
-    read: (
-      <>
-        <p>The left panel shows the short gaps, in days. The right panel shows all gaps that are not zero, on a log scale.</p>
-        <p>
-          Approximately one gap in six is exactly zero, because two groups have the same recorded time. This is a property of the catalog, not of the Sun. Thus, we do
-          not use structure that is shorter than one day.
-        </p>
-      </>
-    ),
-  },
-  ruler: {
-    src: asset(1, "fig6_poisson_check.png"),
-    title: "Figure 6 · The ruler check",
-    caption: "",
-    alt: "Fano factor of simulated homogeneous Poisson data, close to 1 at all window widths",
-    read: (
-      <>
-        <p>For constant-rate Poisson data, F must be approximately 1. The black line is the mean F of the simulations. The dashed line is F = 1. The grey band shows the spread of the runs.</p>
-        <p>The black line stays near 1 at all widths. Thus, the estimator gives the correct answer for this configuration.</p>
-      </>
-    ),
-  },
-  nulls: {
-    src: asset(1, "fig7_fano_vs_nulls.png"),
-    title: "Figure 7 · The Sun against two nulls",
-    caption: "",
-    alt: "Four panels comparing the Sun's Fano factor with the 1-year and 3-month null models, north and south",
-    wide: true,
-    read: (
-      <>
-        <p>Left: F(Δ) for the Sun and for the two null models. Right: the ratio of the Sun to each null, with the 95% band of the null.</p>
-        <p>Where the ratio is in the band, the Sun is consistent with the null. The interactive chart above shows the same values.</p>
-      </>
-    ),
-  },
-};
+// One step of the analysis. The purpose, the method and the formula are reading text on the page. Only
+// the figure (or chart) sits in a glass box. The result closes the step.
+interface Step {
+  title: string;
+  task?: number;
+  purpose: ReactNode;
+  method: ReactNode;
+  math?: EqSpec;
+  fig?: Fig;
+  chart?: ReactNode;
+  result: ReactNode[];
+}
 
-// A notebook figure with its reading guide. Narrow figures sit beside the guide; wide figures sit above it.
-function ReadFigure({ fig }: { fig: Fig }) {
+function Formula({ math }: { math: EqSpec }) {
+  return (
+    <div className="formula">
+      <span className="astep-k">Variables</span>
+      <dl className="eq-terms">
+        {math.terms.map(([sym, mean], i) => (
+          <div key={i}>
+            <dt>{sym}</dt>
+            <dd>{mean}</dd>
+          </div>
+        ))}
+      </dl>
+      <span className="astep-k">Formula</span>
+      <div className="eq" role="math">
+        {math.lines.map((l, i) => (
+          <div key={i}>{l}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FigureBox({ fig }: { fig: Fig }) {
   return (
     <Reveal className={`rfig${fig.wide ? " wide" : ""}`}>
       <Figure fig={fig} />
@@ -252,22 +90,469 @@ function ReadFigure({ fig }: { fig: Fig }) {
   );
 }
 
-function StepCard({ s }: { s: Step }) {
+function AnalysisStep({ s, n }: { s: Step; n: number }) {
   return (
-    <Reveal className="panel step">
-      <div className="step-num" aria-hidden="true">{String(s.n).padStart(2, "0")}</div>
-      <div>
-        <h3><span className="sr-only">Task {s.n}: </span>{s.title}</h3>
-        <dl>
-          <dt>Action</dt>
-          <dd>{s.what}</dd>
-          <dt>Reason</dt>
-          <dd>{s.why}</dd>
-          <dt>Result</dt>
-          <dd className="result">{s.result}</dd>
-        </dl>
-      </div>
-    </Reveal>
+    <article className="astep">
+      <Reveal className="astep-head">
+        <span className="astep-n" aria-hidden="true">{String(n).padStart(2, "0")}</span>
+        <div>
+          <h3>
+            <span className="sr-only">Step {n}: </span>
+            {s.title}
+          </h3>
+          {s.task && <span className="astep-task">Notebook task {s.task}</span>}
+        </div>
+      </Reveal>
+      <Reveal className={`astep-body${s.math ? "" : " solo"}`}>
+        <div className="astep-prose">
+          <div>
+            <span className="astep-k">Purpose</span>
+            <p>{s.purpose}</p>
+          </div>
+          <div>
+            <span className="astep-k">Method</span>
+            <p>{s.method}</p>
+          </div>
+        </div>
+        {s.math && <Formula math={s.math} />}
+      </Reveal>
+      {s.chart}
+      {s.fig && <FigureBox fig={s.fig} />}
+      <Reveal className="astep-result">
+        <span className="astep-k">Result</span>
+        {s.result.map((r, i) => (
+          <p key={i}>{r}</p>
+        ))}
+      </Reveal>
+    </article>
+  );
+}
+
+// The steps of the analysis, grouped by stage, in the order a reader meets them.
+type StageId = "data" | "baseline" | "prep" | "explore" | "validate" | "results";
+
+function stages(m: Week1Metrics, d: DerivedValues, chart: ReactNode): Record<StageId, Step[]> {
+  return {
+    data: [
+      {
+        title: "Plot the butterfly diagram",
+        purpose: <>See where and when sunspot groups appear, before we build a model. This plot is the standard summary of the solar cycle.</>,
+        method: (
+          <>
+            Give each group one position: its latitude on the day of its largest area. On that day the group is large and easy to measure, and it is usually near the
+            centre of the disk. Plot one point for each group: latitude against calendar year.
+          </>
+        ),
+        math: {
+          lines: [<>point of group i = (tᵢ, λᵢ)</>, <>tᵢ = day of the largest area of group i</>],
+          terms: [
+            ["tᵢ", "Calendar time of the observation, in years."],
+            ["λᵢ", "Heliographic latitude on that day, in degrees. North is positive."],
+          ],
+        },
+        fig: {
+          src: asset(1, "fig1_butterfly.png"),
+          title: "Figure 1 · The butterfly diagram",
+          caption: "Cycles 12–23, one dot per group at peak area (22,089 groups).",
+          alt: "Butterfly diagram: sunspot latitude against year for cycles 12–23, coloured by cycle",
+          wide: true,
+          read: (
+            <>
+              <p>Each dot is one group, at the day of its largest area. The vertical axis is latitude. Each colour is one cycle.</p>
+              <p>Each wing starts near ±30° and moves toward the equator. The upper half of the plot is the north, and the lower half is the south.</p>
+            </>
+          ),
+        },
+        result: [
+          <>
+            The wings of two cycles overlap in time. One cycle ends near the equator while the next cycle starts at high latitude. Thus, calendar time is not a good clock
+            for one wing. Each wing needs its own clock.
+          </>,
+        ],
+      },
+    ],
+    baseline: [
+      {
+        title: "Give each wing its own clock",
+        purpose: <>Compare all wings on one time axis. Calendar time cannot do this, because the wings overlap.</>,
+        method: (
+          <>
+            Treat the north half and the south half of each cycle as two separate wings. Each wing is one <Term k="hemicycle">hemispheric cycle</Term> (hemicycle). For each wing, find the time t₀ at which
+            its mean latitude crossed 15°. Measure time from that point. The clock shifts, but it does not stretch. Thus, a long wing stays long.
+          </>
+        ),
+        math: {
+          lines: [<>s = t − t₀(cycle, hemisphere)</>],
+          terms: [
+            ["t", "Calendar time, in years."],
+            ["t₀", "Time at which the mean latitude of this wing crossed 15°. One value for each wing."],
+            ["s", "Years since that crossing. Negative before the crossing. Never a fraction of the cycle length."],
+          ],
+        },
+        result: [
+          <>
+            24 wings (cycles 12–23, north and south), each with its own clock <Term k="s">s</Term>. These wings are the units of replication for the whole program.
+          </>,
+          <>t₀ comes from the data. Thus, it can leak information between training and test data. From Week 3, each validation fold calculates t₀ again from its training data only.</>,
+        ],
+      },
+      {
+        title: "Measure the strength of each wing",
+        purpose: <>A strong cycle starts at higher latitude and spreads wider than a weak cycle. The 1.0 model uses one number for this: the amplitude A.</>,
+        method: (
+          <>
+            For one hemisphere, add the area of each group at its largest area. Smooth the total over 12 months. Take the peak, and divide it by the reference value
+            A_REF = 1000 MSH.
+          </>
+        ),
+        math: {
+          lines: [<>a(t) = Σ peak area of each group</>, <>A = max over t of smooth₁₂ₘ(a(t)) / A_REF</>, <>A_REF = 1000 MSH</>],
+          terms: [
+            ["a(t)", <>Total corrected area at time t in one hemisphere, in <Term k="msh" />. Each group is counted once, at its largest area.</>],
+            ["smooth₁₂ₘ", "Running mean over 12 months."],
+            ["A", "Amplitude of the wing. No unit, because it is divided by A_REF."],
+          ],
+        },
+        result: [
+          <>Real wings have A ≈ 0.08 to 0.32.</>,
+          <>
+            Two errors are easy to make. If you use every daily row, A becomes approximately five times too large, because a mean group is observed on five days. If you
+            use raw MSH, the cap μ₀(A) of the model moves above every mean latitude, and the gate never closes.
+          </>,
+        ],
+      },
+      {
+        title: "Draw the 1.0 model on the data",
+        purpose: <>See what the old model predicts and where it fails, before we change it.</>,
+        method: (
+          <>
+            At each time s, ButterflAI 1.0 gives a normal distribution for the latitude. The mean μ(s) decreases toward the equator in the same way for all wings. The
+            width σ depends on μ and on A. A hard gate gives a probability of zero while μ(s) is above the cap μ₀(A). Draw the model on three wings.
+          </>
+        ),
+        math: {
+          lines: [
+            <>p(|λ| | A, s) = N(|λ|; μ(s), σ(μ(s), A))  if μ(s) ≤ μ₀(A)</>,
+            <>p(|λ| | A, s) = 0                         if μ(s) {">"} μ₀(A)</>,
+            <>μ(s) = a · exp(−s / b)</>,
+            <>μ₀(A) = a₀ · A + b₀</>,
+          ],
+          terms: [
+            ["|λ|", "Unsigned latitude, in degrees. The model is the same for north and south."],
+            ["N(x; μ, σ)", "Normal density with mean μ and standard deviation σ."],
+            ["μ(s)", "Mean latitude of the wing at time s. One curve for all wings."],
+            ["σ(μ, A)", "Width. Two straight lines in μ; the slope of the poleward line depends on A."],
+            ["μ₀(A)", "Cap latitude of the gate. A stronger wing has a higher cap."],
+            ["a, b, a₀, b₀", "Global constants, fitted once by ButterflAI 1.0."],
+          ],
+        },
+        fig: {
+          src: asset(1, "fig2_legacy_model.png"),
+          title: "Figure 2 · The 1.0 model on three wings",
+          caption: "",
+          alt: "Three panels of latitude against s with the ButterflAI 1.0 mean curve and a gate-shut region",
+          wide: true,
+          read: (
+            <>
+              <p>The red line is the mean latitude that the model predicts. The pink band shows the spread of the model. The grey dots are the real groups.</p>
+              <p>In the shaded strip on the left, the gate is closed and the model gives a probability of zero.</p>
+            </>
+          ),
+        },
+        result: [
+          <>Real groups occur in the shaded strip, where the model says that no group can appear.</>,
+          <>
+            The distribution is normalized at each s. Thus, the model tells us <em>where</em> a group appears, but not <em>how many</em> groups appear. ButterflAI 2.0
+            adds the missing part.
+          </>,
+        ],
+      },
+      {
+        title: "Score the model with the negative log-likelihood",
+        task: 1,
+        purpose: <>Give the old model a number, so that a new model can be compared with it. A probability model is fitted with this rule. Thus, the score and the fit agree.</>,
+        method: (
+          <>
+            Calculate the <Term k="nll">negative log-likelihood</Term> (NLL) of the 1.0 model at the latitude of each group at peak area. Do not remove the events that the model calls impossible. A score
+            without the worst events is not a fair score. Thus, we give the full score and the partial score.
+          </>
+        ),
+        math: {
+          lines: [<>NLL = −(1/n) · Σᵢ log p(|λᵢ| | Aᵢ, sᵢ)</>],
+          terms: [
+            ["n", "Number of events."],
+            ["log", <>Natural logarithm. Thus, the unit is <Term k="nats">nats</Term> per event. Lower is better.</>],
+            ["p = 0", "One impossible event gives −log 0 = ∞. Thus, the NLL can be infinite."],
+          ],
+        },
+        result: [
+          <>
+            <strong>{m.legacy_impossible_events} of {fmt.int(PEAK_AREA_GROUPS)}</strong> groups ({d.impossiblePct.text}%) are where the gate of the model is closed. Thus,
+            the full NLL is <strong>infinite</strong>.
+          </>,
+          <>
+            The mean for the finite events only is <strong>{m.legacy_finite_nll.toFixed(4)} nats/event</strong>. This value is not the score of the full model, and we
+            always state this when we quote it.
+          </>,
+        ],
+      },
+      {
+        title: "Score the model with the Earth Mover's Distance",
+        task: 2,
+        purpose: <>The NLL can be infinite, and it can hide where the model is wrong. A second score that is always finite shows different errors.</>,
+        method: (
+          <>
+            Calculate the <Term k="emd">Earth Mover's Distance</Term> (EMD) between the observed latitudes and samples from the model, in windows of 1 year of <Term k="s">s</Term>. The EMD is the area
+            between the two cumulative distributions. It does not use the gate.
+          </>
+        ),
+        math: {
+          lines: [<>EMD = ∫ |F_obs(x) − F_model(x)| dx</>],
+          terms: [
+            ["F_obs, F_model", "Cumulative distribution of |λ|: observed, and sampled from the model."],
+            ["x", "Latitude, in degrees. Thus, the unit of the EMD is degrees. Lower is better."],
+          ],
+        },
+        fig: {
+          src: asset(1, "fig3_metrics_by_window.png"),
+          title: "Figure 3 · One model, two scores",
+          caption: "",
+          alt: "Two line charts: NLL and Earth Mover's Distance against window centre in s",
+          read: (
+            <>
+              <p>Left: the NLL, for the finite events only. Right: the EMD, in degrees. Both are calculated in windows of 1 year of s.</p>
+              <p>Compare where each score is highest.</p>
+            </>
+          ),
+        },
+        result: [
+          <>Each score measures a different property of the model. Thus, we report both and do not use one score alone.</>,
+          <>Twenty repetitions with different seeds show the Monte Carlo variation of the EMD. They are not confidence intervals for the Sun.</>,
+        ],
+      },
+    ],
+    prep: [
+      {
+        title: "Make one event for each group",
+        task: 3,
+        purpose: (
+          <>A <Term k="pointProcess">point process</Term> needs one event time for each group. The catalog has many rows for each group, one for each day that an observer saw it.</>
+        ),
+        method: (
+          <>
+            Keep the <strong>first observation</strong> of each group. The row with the peak area gives a good position, but a bad time: a group reaches its largest area
+            some days after it is first seen, and large groups take longer. Thus, peak-area times would make large groups late.
+          </>
+        ),
+        result: [<>One event for each group. The example below follows one group from its rows to its event.</>],
+      },
+      {
+        title: "Select the analysis set",
+        task: 4,
+        purpose: <>Compare like with like. The number of small groups that were recorded depends on the observatory and the period.</>,
+        method: (
+          <>
+            Keep cycles 12–23 and groups larger than 30 <Term k="msh" />. Apply the size cut to the largest area of each group. Give each event the clock{" "}
+            <Term k="s">s</Term> of its wing.
+          </>
+        ),
+        result: [
+          <>
+            <strong>{fmt.int(m.events)} groups</strong> in <strong>{m.hemicycles} hemicycles</strong>, over {m.hemicycle_years.toFixed(2)}{" "}
+            <Term k="hemicycleYear">hemicycle-years</Term>. Mean: <strong>{m.mean_events_per_hemicycle_year.toFixed(2)}</strong> first appearances per hemicycle-year.
+          </>,
+        ],
+      },
+    ],
+    explore: [
+      {
+        title: "Draw the counting staircases",
+        task: 5,
+        purpose: <>See the long-term behaviour: how fast new groups appear through each wing.</>,
+        method: (
+          <>
+            Plot the <Term k="countingProcess">counting process</Term> N(s) of each wing: the number of events up to time s. It is a staircase that steps up by one at each event. Its slope is
+            the local emergence rate.
+          </>
+        ),
+        math: {
+          lines: [<>N(s) = number of events i with sᵢ ≤ s</>, <>rate(s) ≈ ΔN / Δs</>],
+          terms: [
+            ["sᵢ", "Time of event i on the clock of its wing, in years."],
+            ["ΔN / Δs", "Steps per year over a short interval: the slope."],
+          ],
+        },
+        fig: {
+          src: asset(1, "fig4_staircases.png"),
+          title: "Figure 4 · Counting staircases",
+          caption: "",
+          alt: "Cumulative count staircases for each hemispheric cycle, north and south panels",
+          read: (
+            <>
+              <p>Each line is one wing. A steep part shows many new groups in a short time.</p>
+              <p>The lines start and stop at different values of s, because each wing has its own observed span.</p>
+            </>
+          ),
+        },
+        result: [<>Each wing has between 522 and 1,590 groups. All wings are shallow before s = 0, steep near s = 0 to 2, and then flat. The shape changes less than the height.</>],
+      },
+      {
+        title: "Measure the gaps between events",
+        task: 6,
+        purpose: <>See the short-term behaviour, and find properties of the catalog that can change later results.</>,
+        method: (
+          <>
+            Calculate each <Term k="gap">gap</Term> between two consecutive events in one wing. Do not calculate a gap between two wings. This is the same data as the staircase,
+            differenced instead of summed.
+          </>
+        ),
+        math: {
+          lines: [<>gᵢ = sᵢ₊₁ − sᵢ</>],
+          terms: [
+            ["sᵢ, sᵢ₊₁", "Times of two consecutive events in one wing, sorted."],
+            ["gᵢ", "Gap, in days. A gap of zero means that two groups have the same recorded time."],
+          ],
+        },
+        fig: {
+          src: asset(1, "fig5_gaps.png"),
+          title: "Figure 5 · Gaps between first observations",
+          caption: "",
+          alt: "Histogram of inter-arrival times between first observations",
+          read: (
+            <>
+              <p>The left panel shows the short gaps, in days. The right panel shows all gaps that are not zero, on a log scale.</p>
+              <p>The gaps are whole days, because the catalog records one observation for each observatory on each day.</p>
+            </>
+          ),
+        },
+        result: [
+          <>
+            {fmt.int(m.gaps)} gaps: median 2.01 days, mean 4.19 days. <strong>{fmt.int(m.tied_gaps)} gaps ({fmt.pct(m.tied_gap_fraction)}) are exactly zero</strong>,
+            because two groups have the same recorded time.
+          </>,
+          <>This is a property of the catalog, not of the Sun. Thus, we do not use structure that is shorter than one day.</>,
+        ],
+      },
+    ],
+    validate: [
+      {
+        title: "Write the Fano factor estimator",
+        task: 7,
+        purpose: (
+          <>
+            Test the question directly. For a <Term k="poisson">Poisson process</Term>, the variance of the counts equals their mean at every window width. Thus, the ratio of the two is 1.
+          </>
+        ),
+        method: (
+          <>
+            Cut each wing into K equal windows of width Δ and count the events in each window. Divide the variance of the counts by their mean: this is the{" "}
+            <Term k="fano">Fano factor</Term> F(Δ). Two errors give wrong values at wide windows: a last partial window, and a variance that divides by K instead of K−1.
+          </>
+        ),
+        math: {
+          lines: [<>F(Δ) = Var(n) / Mean(n)</>, <>Mean(n) = (1/K) · Σₖ nₖ</>, <>Var(n) = (1/(K−1)) · Σₖ (nₖ − Mean(n))²</>],
+          terms: [
+            ["nₖ", "Number of events in window k. Only full windows are used."],
+            ["K", "Number of windows. A division by K, not K−1, makes F too low by (K−1)/K."],
+            ["F > 1", <><Term k="overdispersion">Overdispersion</Term>: the counts vary more than Poisson counts. F &lt; 1: they vary less.</>],
+          ],
+        },
+        result: [<>Test counts that we made by hand check empty windows, window edges, short intervals and the variance formula.</>],
+      },
+      {
+        title: "Check the estimator on artificial data",
+        task: 8,
+        purpose: <>If the estimator does not give the known answer on artificial data, its results for the Sun are not correct.</>,
+        method: <>Simulate a constant-rate Poisson process: 20 runs of 24 wings, with the rate and the spans of the data. Calculate F(Δ) for each run.</>,
+        fig: {
+          src: asset(1, "fig6_poisson_check.png"),
+          title: "Figure 6 · The ruler check",
+          caption: "",
+          alt: "Fano factor of simulated homogeneous Poisson data, close to 1 at all window widths",
+          read: (
+            <>
+              <p>The black line is the mean F of the simulations. The dashed line is F = 1. The grey band shows the spread of the runs.</p>
+              <p>The black line stays near 1 at all widths.</p>
+            </>
+          ),
+        },
+        result: [
+          <>
+            Mean F is between <strong>{d.poissonMin.text}</strong> and <strong>{d.poissonMax.text}</strong> at all widths. Thus, the check passes for this configuration.
+            It is not a general proof.
+          </>,
+        ],
+      },
+    ],
+    results: [
+      {
+        title: "Compare the Sun with a changing-rate null",
+        task: 9,
+        purpose: (
+          <>
+            A rate that changes through the wing also makes F large, without clustering. Thus, F alone cannot answer the question. We need a <Term k="nullModel">null model</Term> with
+            the same slow rate as the Sun, but no memory.
+          </>
+        ),
+        method: (
+          <>
+            Smooth the daily counts of each wing over W days to get a rate. Make new Poisson counts from that rate. Use two widths, 365 days and 91 days. Compare F(Δ) of
+            the Sun with F(Δ) of each null.
+          </>
+        ),
+        math: {
+          lines: [<>r̂(d) = (1/W) · Σ counts in the W days around day d</>, <>n*(d) ~ Poisson(r̂(d))</>, <>R(Δ) = F_Sun(Δ) / F_null(Δ)</>],
+          terms: [
+            ["W", "Smoothing width: 365 days (1-year null) or 91 days (3-month null)."],
+            ["r̂(d)", "Estimated rate on day d, in events per day."],
+            ["n*(d)", "New simulated count for day d."],
+            ["R(Δ)", "R = 1: the Sun is like the null at width Δ. R > 1: the Sun varies more."],
+          ],
+        },
+        chart,
+        fig: {
+          src: asset(1, "fig7_fano_vs_nulls.png"),
+          title: "Figure 7 · The Sun against two nulls",
+          caption: "",
+          alt: "Four panels comparing the Sun's Fano factor with the 1-year and 3-month null models, north and south",
+          wide: true,
+          read: (
+            <>
+              <p>Left: F(Δ) for the Sun and for the two null models. Right: the ratio of the Sun to each null, with the 95% band of the null.</p>
+              <p>Where the ratio is in the band, the Sun is consistent with the null. The interactive chart above shows the same values.</p>
+            </>
+          ),
+        },
+        result: [
+          <>
+            <strong>At 1 day</strong>, F is {d.f1N.text} (north) and {d.f1S.text} (south). That is {d.ex1yN.text}% / {d.ex1yS.text}% above the 1-year null, and{" "}
+            {d.ex3mN.text}% / {d.ex3mS.text}% above the 3-month null.
+          </>,
+          <>
+            <strong>At 27 days</strong> (approximately one solar rotation), the ratio to the 1-year null is {d.r27_1yN.text} / {d.r27_1yS.text}. The ratio to the 3-month
+            null is {d.r27_3mN.text} / {d.r27_3mS.text}. The sign of the difference depends on the null.
+          </>,
+        ],
+      },
+    ],
+  };
+}
+
+const STAGE_ORDER: StageId[] = ["data", "baseline", "prep", "explore", "validate", "results"];
+
+// Step numbers run through the whole page, so the reader can follow the sequence.
+function Stage({ id, all }: { id: StageId; all: Record<StageId, Step[]> }) {
+  let n = 0;
+  for (const k of STAGE_ORDER) {
+    if (k === id) break;
+    n += all[k].length;
+  }
+  return (
+    <div className="asteps">
+      {all[id].map((s, i) => (
+        <AnalysisStep key={s.title} s={s} n={n + i + 1} />
+      ))}
+    </div>
   );
 }
 
@@ -279,25 +564,25 @@ function Concepts() {
     {
       t: "An event, not a value",
       b: (
-        <>Each <Term k="sunspot" /> gives one event: the first day that an observer saw it. A <Term k="pointProcess" /> is a list of these event times.</>
+        <>Each <Term k="sunspot">sunspot group</Term> gives one event: the first day that an observer saw it. A <Term k="pointProcess">point process</Term> is a list of these event times.</>
       ),
     },
     {
       t: "One clock per wing",
       b: (
-        <>The north half and the south half of each cycle are separate units. Each <Term k="hemicycle" /> has its own clock <Term k="s">s</Term>, in years since the wing crossed 15°.</>
+        <>The north half and the south half of each cycle are separate units. Each <Term k="hemicycle">hemicycle</Term> has its own clock <Term k="s">s</Term>, in years since the wing crossed 15°.</>
       ),
     },
     {
       t: "A changing rate also inflates F",
       b: (
-        <>A rate that changes makes F large at wide windows, also without clustering. Thus, we compare the Sun with a <Term k="nullModel" /> that has the same slow rate.</>
+        <>A rate that changes makes F large at wide windows, also without clustering. Thus, we compare the Sun with a <Term k="nullModel">null model</Term> that has the same slow rate.</>
       ),
     },
     {
       t: "Variance over mean",
       b: (
-        <>The <Term k="fano" /> F is the variance of the counts divided by their mean. For a constant-rate Poisson process, F ≈ 1. F above 1 is <Term k="overdispersion" />.</>
+        <>The <Term k="fano">Fano factor</Term> F is the variance of the counts divided by their mean. For a constant-rate Poisson process, F ≈ 1. F above 1 is <Term k="overdispersion">overdispersion</Term>.</>
       ),
     },
   ];
@@ -366,7 +651,16 @@ export function Week1() {
   const m = state.metrics;
   const d = derived(m);
   const lastDelta = m.delta_days[m.delta_days.length - 1];
-  const S = steps(m, d);
+  const chart = (
+    <Reveal className="panel astep-chart">
+      <p className="astep-chart-note">
+        Move the pointer over the chart to see the values. Use the buttons to change the hemisphere, or to show the ratio of the Sun to each null. Δ is in days. F has no
+        unit.
+      </p>
+      <FanoChart m={m} />
+    </Reveal>
+  );
+  const A = stages(m, d, chart);
 
   return (
     <>
@@ -388,35 +682,29 @@ export function Week1() {
 
       <SectionRail steps={RAIL} />
 
-      <section id="data">
-        <div className="wrap">
-          <Reveal className="section-head has-sketch">
-            <span className="label">Data exploration</span>
-            <h2>A snapshot of the dataset</h2>
-            <Sketch kind="observe" />
-          </Reveal>
-          <DataSnapshot />
-          <div className="steps" style={{ marginTop: "2rem" }}>
-            <ReadFigure fig={FIG.butterfly} />
-          </div>
-        </div>
-      </section>
-
-      <hr className="rule" />
-
       <section id="ideas">
         <div className="wrap">
-          <Reveal className="section-head has-sketch">
+          <Reveal className="section-head">
             <span className="label">Key concepts</span>
             <h2>Four ideas to know first</h2>
-            <Sketch kind="butterfly" />
+            <p className="lede">The analysis uses four ideas. Each step below refers to them.</p>
           </Reveal>
           <Concepts />
         </div>
       </section>
 
-
-      <hr className="rule" />
+      <section id="data">
+        <div className="wrap">
+          <Reveal className="section-head has-sketch">
+            <span className="label">Data exploration</span>
+            <h2>A snapshot of the dataset</h2>
+            <p className="lede">First, we learn what the catalog records and what one row means. Then we plot all groups to see the structure of the data.</p>
+            <Sketch kind="position" />
+          </Reveal>
+          <DataSnapshot />
+          <Stage id="data" all={A} />
+        </div>
+      </section>
 
       <section id="baseline">
         <div className="wrap">
@@ -424,120 +712,60 @@ export function Week1() {
             <span className="label">Baseline model</span>
             <h2>How good is the old model?</h2>
             <p className="lede">
-              ButterflAI 1.0 predicts the latitude of a group at a time s. Before we change the model, we need a score for it. We use two scores, because one score can hide an
-              error that the other score shows.
+              ButterflAI 1.0 predicts the latitude of a group. Before we build a new model, we define its two inputs, draw it on the data and give it two scores. A new model
+              must do better than this baseline.
             </p>
           </Reveal>
-          <div className="steps">
-            <StepCard s={S[0]} />
-            <ReadFigure fig={FIG.legacy} />
-            <StepCard s={S[1]} />
-            <ReadFigure fig={FIG.scores} />
-          </div>
+          <Stage id="baseline" all={A} />
         </div>
       </section>
-
-      <hr className="rule" />
 
       <section id="prep">
         <div className="wrap">
           <Reveal className="section-head has-sketch">
             <span className="label">Data preparation</span>
             <h2>From catalog rows to events</h2>
-            <p className="lede">
-              A point process needs one time for each event. The catalog has many rows for each group. Here we make one event for each group, and we select the events that
-              we analyse.
-            </p>
-            <Sketch kind="gear" />
+            <p className="lede">The baseline used one row for each group at its largest area. The new question is about time. Thus, we make a new event table and select the events that we analyse.</p>
+            <Sketch kind="track" />
           </Reveal>
-          <div className="steps">
-            <StepCard s={S[2]} />
-            <StepCard s={S[3]} />
-          </div>
+          <Stage id="prep" all={A} />
+          <GroupTrackExample />
         </div>
       </section>
-
-      <hr className="rule" />
 
       <section id="explore">
         <div className="wrap">
           <Reveal className="section-head">
             <span className="label">Exploratory analysis</span>
             <h2>Look at the events in two ways</h2>
-            <p className="lede">
-              Now each wing is a list of event times. The running count shows the long-term behaviour. The gaps between events show the short-term behaviour. The two views
-              use the same data.
-            </p>
+            <p className="lede">Now each wing is a list of event times. We look at them as a running count and as gaps. The two views use the same data, but they show different behaviour.</p>
           </Reveal>
-          <div className="steps">
-            <StepCard s={S[4]} />
-            <ReadFigure fig={FIG.stairs} />
-            <StepCard s={S[5]} />
-            <ReadFigure fig={FIG.gaps} />
-          </div>
+          <Stage id="explore" all={A} />
         </div>
       </section>
-
-      <hr className="rule" />
 
       <section id="validate">
         <div className="wrap">
           <Reveal className="section-head">
             <span className="label">Method validation</span>
             <h2>Test the method on data with a known answer</h2>
-            <p className="lede">
-              The Fano factor measures how much the counts vary. Before we measure the Sun, we make the estimator and test it on artificial data. If the test fails, the
-              results for the Sun are not correct.
-            </p>
+            <p className="lede">The Fano factor measures how much the counts vary. We write the estimator, then we test it on artificial data before we use it on the Sun.</p>
           </Reveal>
-          <div className="steps">
-            <StepCard s={S[6]} />
-            <StepCard s={S[7]} />
-            <ReadFigure fig={FIG.ruler} />
-          </div>
+          <Stage id="validate" all={A} />
         </div>
       </section>
-
-      <hr className="rule" />
 
       <section id="results">
         <div className="wrap">
           <Reveal className="section-head has-sketch">
             <span className="label">Results</span>
             <h2>How the counts vary with window width</h2>
-            <p className="lede">
-              The window width Δ is in days. F is a ratio of two numbers from the same counts, so it has no unit. Move the pointer over the chart to see the values. Use the
-              buttons to change the hemisphere, or to show the ratio of the Sun to each null.
-            </p>
-            <Sketch kind="hourglass" />
+            <p className="lede">We measure F(Δ) on the Sun from 1 day to {lastDelta} days, and compare it with two null models that have the same slow rate.</p>
+            <Sketch kind="rotation" />
           </Reveal>
-          <div className="steps" style={{ marginBottom: "1.25rem" }}>
-            <StepCard s={S[8]} />
-          </div>
-          <Reveal className="panel">
-            <FanoChart m={m} />
-          </Reveal>
-          <div className="grid-2" style={{ marginTop: "1.25rem" }}>
-            <Reveal className="callout">
-              <p>
-                <strong>At 1 day</strong>, F is {d.f1N.text} (north) and {d.f1S.text} (south). That is {d.ex1yN.text}% / {d.ex1yS.text}% above the 1-year null, and{" "}
-                {d.ex3mN.text}% / {d.ex3mS.text}% above the 3-month null.
-              </p>
-            </Reveal>
-            <Reveal className="callout cool" delay={0.08}>
-              <p>
-                <strong>At 27 days</strong> (approximately one solar rotation), the ratio to the 1-year null is {d.r27_1yN.text} / {d.r27_1yS.text}. The ratio to the 3-month null is{" "}
-                {d.r27_3mN.text} / {d.r27_3mS.text}. The sign of the difference depends on the null.
-              </p>
-            </Reveal>
-          </div>
-          <div className="steps" style={{ marginTop: "1.25rem" }}>
-            <ReadFigure fig={FIG.nulls} />
-          </div>
+          <Stage id="results" all={A} />
         </div>
       </section>
-
-      <hr className="rule" />
 
       <section id="analysis">
         <div className="wrap">
@@ -568,14 +796,13 @@ export function Week1() {
         </div>
       </section>
 
-      <hr className="rule" />
-
       <section id="limits">
         <div className="wrap">
           <Reveal className="section-head has-sketch">
             <span className="label">Limitations</span>
             <h2>Assumptions and limits</h2>
-            <Sketch kind="cloud" />
+            <p className="lede">The assumptions in this analysis, and where they may not be correct.</p>
+            <Sketch kind="limb" />
           </Reveal>
           <div className="grid-3">
             {[

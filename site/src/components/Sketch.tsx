@@ -1,20 +1,22 @@
 import { useId, useMemo, useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 
-// Ink studies beside some section titles, in the manner of a Renaissance notebook page: brown ink on a
-// fragment of paper, red-chalk construction lines, fine contours, parallel hatching for shade, and a short
-// note in mirror writing. As the section scrolls into view, the paper appears and the pen draws the study
-// in the order a draughtsman works: construction, contour, shade, then the note (written right to left).
-// As the section leaves, the lines lift off in the same order and the paper fades.
+// Studies of the Sun beside some section titles, each about the content of its section. The line work
+// follows a Renaissance notebook (construction lines, fine contours, parallel hatching), drawn in solar
+// colours straight on the page, over a soft glowing disk. As the section scrolls into view, the glow rises
+// and the pen draws the study in the order a draughtsman works: construction, contour, then shade. As the
+// section leaves, the lines lift off in the same order and the glow fades.
 // The drawings are decoration only: they carry no data.
 
-export type SketchKind = "observe" | "butterfly" | "gear" | "hourglass" | "cloud";
+export type SketchKind = "position" | "track" | "rotation" | "limb";
 
 type Pt = [number, number];
-type Kind = "guide" | "line" | "bold" | "hatch" | "fine";
+type Kind = "guide" | "line" | "bold" | "hatch" | "fine" | "umbra" | "glow";
 interface Stroke {
   d: string;
   k: Kind;
+  // a glowing disk (k "glow"): centre and radius
+  g?: [number, number, number];
   clip?: string;
   mask?: string;
 }
@@ -23,16 +25,10 @@ interface Shape {
   d: string;
   evenodd?: boolean;
 }
-interface Note {
-  x: number;
-  y: number;
-  text: string;
-}
 interface Study {
   strokes: Stroke[];
   clips: Shape[];
   masks: Shape[];
-  notes: Note[];
 }
 
 // ---------- geometry ----------
@@ -135,368 +131,234 @@ function radial(cx: number, cy: number, r0: number, r1: number, n: number, r: ()
   return out;
 }
 
-function spiral(cx: number, cy: number, r0: number, turns: number, dir = 1, start = 0): string {
-  const pts: Pt[] = [];
-  const n = Math.round(turns * 18);
-  for (let i = 0; i <= n; i++) {
-    const t = start + dir * (i / n) * turns * Math.PI * 2;
-    const rr = r0 * (1 - (i / n) * 0.85);
-    pts.push([cx + Math.cos(t) * rr, cy + Math.sin(t) * rr]);
-  }
-  return smooth(pts);
+// ---------- the Sun as a sphere ----------
+
+const RAD = Math.PI / 180;
+
+// The Sun seen from the Earth: centre c, radius R, and the solar north pole turned toward the viewer by
+// `tilt`. Latitude and longitude are in degrees; negative longitude is east (left), as on a solar image.
+function sphere(c: Pt, R: number, tilt: number) {
+  const ct = Math.cos(tilt);
+  const st = Math.sin(tilt);
+  const at = (lat: number, lon: number) => {
+    const p = lat * RAD;
+    const l = lon * RAD;
+    const x = R * Math.cos(p) * Math.sin(l);
+    const y = R * Math.sin(p);
+    const z = R * Math.cos(p) * Math.cos(l);
+    return { p: [c[0] + x, c[1] - (y * ct - z * st)] as Pt, z: y * st + z * ct };
+  };
+  // The parts of a curve on the sphere that face the viewer, as smooth lines.
+  const front = (pts: [number, number][]): string => {
+    let out = "";
+    let run: Pt[] = [];
+    const flush = () => {
+      if (run.length > 1) out += smooth(run);
+      run = [];
+    };
+    pts.forEach(([la, lo]) => {
+      const q = at(la, lo);
+      if (q.z > 0) run.push(q.p);
+      else flush();
+    });
+    flush();
+    return out;
+  };
+  const parallel = (lat: number, l0 = -180, l1 = 180) => front(Array.from({ length: 73 }, (_, i) => [lat, l0 + ((l1 - l0) * i) / 72] as [number, number]));
+  const meridian = (lon: number, p0 = -90, p1 = 90) => front(Array.from({ length: 37 }, (_, i) => [p0 + ((p1 - p0) * i) / 36, lon] as [number, number]));
+  // A small round feature on the surface, drawn as the ellipse it makes in projection.
+  const spot = (lat: number, lon: number, r: number) => {
+    const q = at(lat, lon);
+    const d: Pt = [q.p[0] - c[0], q.p[1] - c[1]];
+    const rot = Math.atan2(d[1], d[0]);
+    return smooth(ell(q.p[0], q.p[1], Math.max(0.35, (r * q.z) / R), r, rot, -2.4, -2.4 + Math.PI * 2 + 0.06, 24));
+  };
+  return { at, front, parallel, meridian, spot };
+}
+
+// The outline of the disk, a darker band of hatching at the limb, and a faint compass construction.
+function disk(S: Stroke[], C: Shape[], c: Pt, R: number, r: () => number, id: string) {
+  S.push({ d: "", k: "glow", g: [c[0], c[1], R] });
+  S.push({ d: seg([c[0] - R - 14, c[1]], [c[0] + R + 14, c[1]]) + seg([c[0], c[1] - R - 14], [c[0], c[1] + R + 14]), k: "guide" });
+  S.push({ d: circle(c[0], c[1], R + 7), k: "guide" });
+  S.push({ d: circle(c[0], c[1], R), k: "bold" });
+  C.push({ id, d: circle(c[0], c[1], R - 0.5) + circle(c[0] - R * 0.08, c[1] - R * 0.07, R * 0.9), evenodd: true });
+  S.push({ d: hatch(c[0] - R, c[1] - R, c[0] + R, c[1] + R, 2, r), k: "hatch", clip: id });
+}
+
+// A sunspot group: a leader spot with its penumbra and filaments, and smaller followers.
+function group(S: Stroke[], sph: ReturnType<typeof sphere>, lat: number, lon: number, size: number, r: () => number) {
+  S.push({ d: sph.spot(lat, lon, size * 0.45), k: "umbra" });
+  S.push({ d: sph.spot(lat, lon, size), k: "line" });
+  const q = sph.at(lat, lon);
+  const squash = Math.max(0.15, q.z / 90);
+  S.push({ d: radial(q.p[0], q.p[1], size * 0.5, size * 0.95, 18, r, squash, 1), k: "fine" });
+  S.push({ d: sph.spot(lat - 1, lon + size * 0.55, size * 0.4), k: "line" });
+  S.push({ d: sph.spot(lat + 0.8, lon + size * 0.9, size * 0.28), k: "bold" });
 }
 
 // ---------- the studies (drawn in a 300 by 210 box) ----------
 
-function observe(): Study {
+// Data exploration: what one row records. The disk with its grid of latitude and longitude, and the example
+// group of the table (19.6° N, 36° east of the central meridian, on 8 October 1957), with the lines that
+// fix its position.
+function position(): Study {
   const r = rng(3);
   const S: Stroke[] = [];
   const C: Shape[] = [];
-  // the Sun: compass construction first
-  const sun: Pt = [226, 60];
-  const R = 36;
-  S.push({ d: seg([sun[0] - 52, sun[1]], [sun[0] + 52, sun[1]]), k: "guide" });
-  S.push({ d: seg([sun[0], sun[1] - 50], [sun[0], sun[1] + 50]), k: "guide" });
-  S.push({ d: circle(sun[0], sun[1], R + 10), k: "guide" });
-  S.push({ d: seg(sun, [sun[0] - 30, sun[1] + 24]), k: "guide" });
-  S.push({ d: circle(sun[0], sun[1], R), k: "bold" });
-  // a group of spots: umbra, penumbra and its filaments
-  const sp: Pt = [sun[0] - 14, sun[1] + 11];
-  S.push({ d: oval(sp[0], sp[1], 4.2, 3.2, 0.3), k: "bold" });
-  S.push({ d: oval(sp[0], sp[1], 8.5, 6.4, 0.3), k: "line" });
-  S.push({ d: radial(sp[0], sp[1], 4.6, 8, 26, r, 1, 0.76), k: "fine" });
-  const sq: Pt = [sun[0] + 4, sun[1] + 1];
-  S.push({ d: oval(sq[0], sq[1], 2.2, 1.7, 0.2), k: "bold" });
-  S.push({ d: oval(sq[0], sq[1], 4.8, 3.6, 0.2), k: "line" });
-  S.push({ d: radial(sq[0], sq[1], 2.6, 4.5, 16, r, 1, 0.76), k: "fine" });
-  S.push({ d: seg([sun[0] - 4, sun[1] + 6], [sun[0] - 3.4, sun[1] + 6.4]) + seg([sun[0] + 11, sun[1] - 3], [sun[0] + 11.5, sun[1] - 2.7]), k: "bold" });
-  // limb shading: a crescent of hatching on the far side
-  C.push({ id: "limb", d: circle(sun[0], sun[1], R - 0.6) + circle(sun[0] - 6, sun[1] - 5, R - 3), evenodd: true });
-  S.push({ d: hatch(sun[0] - R, sun[1] - R, sun[0] + R, sun[1] + R, 2.1, r), k: "hatch", clip: "limb" });
-
-  // the telescope, as an instrument study
-  const E: Pt = [58, 150];
-  const O: Pt = [168, 98];
-  const len = Math.hypot(O[0] - E[0], O[1] - E[1]);
-  const u: Pt = [(O[0] - E[0]) / len, (O[1] - E[1]) / len];
-  const n: Pt = [-u[1], u[0]];
-  const rot = Math.atan2(n[1], n[0]);
-  const at = (t: number, k: number, re = 6.5, ro = 10): Pt => add(add(E, u, len * t), n, k * (re + (ro - re) * t));
-  // rays of light from the Sun to the object glass, and on to the focus
-  S.push({ d: seg([sun[0] - 33, sun[1] + 15], at(1, -1)), k: "guide" });
-  S.push({ d: seg([sun[0] - 26, sun[1] + 25], at(1, 1)), k: "guide" });
-  S.push({ d: seg(at(1, -1), at(0.62, 0)) + seg(at(1, 1), at(0.62, 0)), k: "guide" });
-  S.push({ d: seg(add(E, u, -26), add(O, u, 18)), k: "guide" });
-  S.push({ d: seg(at(0, -1), at(1, -1)), k: "line" });
-  S.push({ d: seg(at(0, 1), at(1, 1)), k: "bold" });
-  S.push({ d: smooth(ell(O[0], O[1], 10, 3.6, rot)), k: "bold" });
-  S.push({ d: smooth(ell(O[0], O[1], 7.6, 2.6, rot)), k: "fine" });
-  for (const t of [0.22, 0.5, 0.78]) {
-    const c = add(E, u, len * t);
-    const rr = 6.5 + 3.5 * t;
-    S.push({ d: smooth(ell(c[0], c[1], rr + 0.8, 2.6, rot, -Math.PI / 2, Math.PI / 2, 20)), k: "line" });
-    S.push({ d: smooth(ell(c[0] + u[0] * 2.4, c[1] + u[1] * 2.4, rr + 0.8, 2.6, rot, -Math.PI / 2, Math.PI / 2, 20)), k: "fine" });
-  }
-  // eyepiece
-  const e2 = add(E, u, -16);
-  S.push({ d: seg(add(E, n, -3.8), add(e2, n, -3)) + seg(add(E, n, 3.8), add(e2, n, 3)), k: "line" });
-  S.push({ d: smooth(ell(e2[0], e2[1], 3, 1.2, rot)), k: "line" });
-  S.push({ d: smooth(ell(E[0], E[1], 6.5, 2.4, rot, -Math.PI / 2, Math.PI / 2, 20)), k: "line" });
-  // shade along the underside of the tube
-  C.push({ id: "tube", d: poly([at(0, 0.15), at(1, 0.15), at(1, 1), at(0, 1)], true) });
-  S.push({ d: hatch(E[0] - 4, O[1] - 6, O[0] + 6, E[1] + 12, 1.9, r), k: "hatch", clip: "tube" });
-  C.push({ id: "tube2", d: poly([at(0, 0.62), at(1, 0.62), at(1, 1), at(0, 1)], true) });
-  S.push({ d: hatch(E[0] - 4, O[1] - 6, O[0] + 6, E[1] + 12, 2.4, r, -38), k: "hatch", clip: "tube2" });
-  // the mount and the stand
-  const M = add(add(E, u, len * 0.46), n, 9);
-  S.push({ d: circle(M[0], M[1], 4.2, 28), k: "line" });
-  S.push({ d: circle(M[0], M[1], 1.2, 12), k: "bold" });
-  const legs: Pt[] = [
-    [84, 200],
-    [116, 203],
-    [150, 199],
-  ];
-  legs.forEach((L) => {
-    const dx = L[0] - M[0];
-    const dy = L[1] - M[1];
-    const k = Math.hypot(dx, dy);
-    const off: Pt = [(-dy / k) * 2.2, (dx / k) * 2.2];
-    S.push({ d: seg(add(M, off, -1), add(L, off, -1)), k: "line" });
-    S.push({ d: seg(add(M, off, 0.6), add(L, off, 1)), k: "fine" });
-  });
-  // the ground, a few level strokes
-  S.push({ d: hatch(60, 199, 176, 206, 2.6, r, 4), k: "fine" });
-  return { strokes: S, clips: C, masks: [], notes: [{ x: 292, y: 118, text: "delle macchie del sole" }] };
+  const c: Pt = [132, 106];
+  const R = 88;
+  const sph = sphere(c, R, 0.12);
+  disk(S, C, c, R, r, "limb");
+  for (const la of [-60, -30, 30, 60]) S.push({ d: sph.parallel(la), k: "fine" });
+  for (const lo of [-60, -30, 30, 60]) S.push({ d: sph.meridian(lo), k: "fine" });
+  S.push({ d: sph.parallel(0), k: "line" });
+  S.push({ d: sph.meridian(0), k: "line" });
+  group(S, sph, 19.6, -36, 7, r);
+  // the measurement: along the meridian of the group from the equator, and along the equator from the centre
+  S.push({ d: sph.front(Array.from({ length: 12 }, (_, i) => [(19.6 * i) / 11, -36] as [number, number])), k: "bold" });
+  S.push({ d: sph.front(Array.from({ length: 12 }, (_, i) => [0, (-36 * i) / 11] as [number, number])), k: "bold" });
+  const g = sph.at(19.6, -36).p;
+  S.push({ d: seg(g, [236, 40]), k: "guide" });
+  // a reticle of small squares, as for the measurement of the area
+  const box = (x: number, y: number, w: number, n: number) => {
+    let d = "";
+    for (let i = 0; i <= n; i++) d += seg([x + (w * i) / n, y], [x + (w * i) / n, y + w]) + seg([x, y + (w * i) / n], [x + w, y + (w * i) / n]);
+    return d;
+  };
+  S.push({ d: box(236, 22, 44, 6), k: "fine" });
+  S.push({ d: oval(258, 44, 13, 10, 0.3) + oval(258, 44, 6, 4.6, 0.3), k: "line" });
+  C.push({ id: "um", d: oval(258, 44, 6, 4.6, 0.3) });
+  S.push({ d: hatch(250, 38, 266, 50, 1.3, r), k: "hatch", clip: "um" });
+  return { strokes: S, clips: C, masks: [] };
 }
 
-function butterfly(): Study {
-  const r = rng(11);
-  const S: Stroke[] = [];
-  const C: Shape[] = [];
-  const cx = 150;
-  const mir = (pts: Pt[]): Pt[] => pts.map(([x, y]) => [2 * cx - x, y]);
-  // construction: the axis, the level line through the wings, a circle of proportion, the diagonals
-  S.push({ d: seg([cx, 12], [cx, 200]), k: "guide" });
-  S.push({ d: seg([40, 96], [260, 96]), k: "guide" });
-  S.push({ d: circle(cx, 100, 92), k: "guide" });
-  S.push({ d: seg([58, 30], [242, 176]) + seg([242, 30], [58, 176]), k: "guide" });
-  const fore: Pt[] = [
-    [155, 86],
-    [176, 66],
-    [204, 46],
-    [236, 30],
-    [258, 32],
-    [264, 46],
-    [256, 66],
-    [240, 86],
-    [214, 98],
-    [184, 101],
-    [156, 97],
-  ];
-  const hind: Pt[] = [
-    [156, 100],
-    [186, 104],
-    [216, 114],
-    [236, 132],
-    [238, 154],
-    [224, 172],
-    [200, 178],
-    [180, 168],
-    [166, 146],
-    [157, 116],
-  ];
-  for (const side of [1, -1]) {
-    const F = side === 1 ? fore : mir(fore);
-    const H = side === 1 ? hind : mir(hind);
-    const X = (x: number) => (side === 1 ? x : 2 * cx - x);
-    S.push({ d: smooth(F), k: "bold" });
-    S.push({ d: smooth(H), k: "bold" });
-    // veins from the root of each wing
-    const vf: Pt[][] = [
-      [[156, 90], [196, 66], [238, 36]],
-      [[156, 92], [204, 74], [258, 48]],
-      [[156, 94], [206, 84], [248, 76]],
-      [[156, 96], [192, 94], [222, 95]],
-    ];
-    const vh: Pt[][] = [
-      [[158, 103], [200, 116], [232, 140]],
-      [[158, 105], [196, 132], [222, 168]],
-      [[158, 106], [182, 140], [196, 175]],
-      [[158, 108], [168, 134], [172, 160]],
-    ];
-    [...vf, ...vh].forEach((v) => S.push({ d: smooth(v.map(([x, y]) => [X(x), y] as Pt)), k: "fine" }));
-    // the eye on each wing, ring within ring
-    S.push({ d: circle(X(236), 50, 7, 30) + circle(X(236), 50, 3.4, 20), k: "line" });
-    S.push({ d: circle(X(214), 150, 6, 30) + circle(X(214), 150, 2.6, 20), k: "line" });
-    // shade near the body and along the lower edge of the hind wing
-    C.push({ id: `fw${side}`, d: poly(F, true) });
-    C.push({ id: `hw${side}`, d: poly(H, true) });
-    S.push({ d: hatch(Math.min(X(155), X(205)), 70, Math.max(X(155), X(205)), 102, 2, r), k: "hatch", clip: `fw${side}` });
-    S.push({ d: hatch(Math.min(X(170), X(240)), 148, Math.max(X(170), X(240)), 180, 2, r), k: "hatch", clip: `hw${side}` });
-  }
-  // the body
-  S.push({ d: circle(cx, 77, 4.6, 24), k: "bold" });
-  S.push({ d: oval(cx, 92, 5.2, 11), k: "bold" });
-  S.push({ d: oval(cx, 124, 4, 21), k: "bold" });
-  for (let i = 0; i < 7; i++) S.push({ d: smooth(ell(cx, 110 + i * 5, 4, 1.4, 0, 0.15, Math.PI - 0.15, 10)), k: "fine" });
-  C.push({ id: "abd", d: oval(cx, 124, 4, 21) });
-  S.push({ d: hatch(cx - 1, 102, cx + 5, 146, 1.5, r), k: "hatch", clip: "abd" });
-  // antennae with their clubs
-  S.push({ d: smooth([[cx - 2, 73], [cx - 10, 52], [cx - 24, 30]]) + smooth([[cx + 2, 73], [cx + 10, 52], [cx + 24, 30]]), k: "line" });
-  S.push({ d: oval(cx - 25, 28.6, 1.6, 2.6, 0.6) + oval(cx + 25, 28.6, 1.6, 2.6, -0.6), k: "bold" });
-  return { strokes: S, clips: C, masks: [], notes: [{ x: 110, y: 198, text: "le ali del sole" }] };
-}
-
-function gear(): Study {
+// Data preparation: many rows become one event. The rotation carries one group across the disk, one day
+// at a time. The first sighting, near the east limb, is the event; the others are later rows.
+function track(): Study {
   const r = rng(7);
   const S: Stroke[] = [];
   const C: Shape[] = [];
-  const G: Pt = [112, 110];
-  // construction
-  S.push({ d: seg([G[0] - 82, G[1]], [G[0] + 82, G[1]]) + seg([G[0], G[1] - 82], [G[0], G[1] + 82]), k: "guide" });
-  S.push({ d: circle(G[0], G[1], 60), k: "guide" });
-  const teeth = (c: Pt, root: number, tip: number, count: number, phase = 0): string => {
-    const pts: Pt[] = [];
-    const p = (Math.PI * 2) / count;
-    for (let i = 0; i < count; i++) {
-      const a = phase + i * p;
-      for (const [t, rr] of [
-        [0, root],
-        [0.18, tip],
-        [0.45, tip],
-        [0.63, root],
-      ] as const)
-        pts.push([c[0] + Math.cos(a + t * p) * rr, c[1] + Math.sin(a + t * p) * rr]);
-    }
-    return poly(pts, true);
-  };
-  S.push({ d: teeth(G, 56, 64, 28), k: "bold" });
-  S.push({ d: circle(G[0], G[1], 46), k: "line" });
-  S.push({ d: circle(G[0], G[1], 11), k: "bold" });
-  S.push({ d: circle(G[0], G[1], 4, 20), k: "line" });
-  // six spokes, each with two edges
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + 0.3;
-    const d: Pt = [Math.cos(a), Math.sin(a)];
-    const nn: Pt = [-d[1], d[0]];
-    S.push({ d: seg(add(add(G, d, 11), nn, 3), add(add(G, d, 46), nn, 4)) + seg(add(add(G, d, 11), nn, -3), add(add(G, d, 46), nn, -4)), k: "line" });
-  }
-  // shade: the lower right of the rim, and the hub
-  C.push({ id: "rim", d: circle(G[0], G[1], 56) + circle(G[0], G[1], 46), evenodd: true });
-  S.push({ d: hatch(G[0] - 10, G[1] - 10, G[0] + 64, G[1] + 64, 1.8, r), k: "hatch", clip: "rim" });
-  C.push({ id: "hub", d: circle(G[0], G[1], 11) });
-  S.push({ d: hatch(G[0] - 11, G[1] - 11, G[0] + 11, G[1] + 11, 1.6, r, -38), k: "hatch", clip: "hub" });
-  // the pinion that the wheel drives
-  const ang = -0.62;
-  const P: Pt = [G[0] + Math.cos(ang) * 80, G[1] + Math.sin(ang) * 80];
-  S.push({ d: circle(P[0], P[1], 20), k: "guide" });
-  S.push({ d: teeth(P, 15, 23, 9, 0.2), k: "bold" });
-  S.push({ d: circle(P[0], P[1], 5, 20), k: "line" });
-  C.push({ id: "pin", d: circle(P[0], P[1], 15) });
-  S.push({ d: hatch(P[0] - 2, P[1] - 2, P[0] + 16, P[1] + 16, 1.8, r), k: "hatch", clip: "pin" });
-  // a box of counted stones, as in a road-measuring cart
-  const bx = 226;
-  const by = 160;
-  S.push({ d: poly([[bx, by], [bx + 56, by], [bx + 56, by + 36], [bx, by + 36]], true), k: "line" });
-  S.push({ d: poly([[bx, by], [bx + 10, by - 8], [bx + 66, by - 8], [bx + 56, by]]) + seg([bx + 66, by - 8], [bx + 66, by + 28]) + seg([bx + 66, by + 28], [bx + 56, by + 36]), k: "line" });
-  C.push({ id: "box", d: poly([[bx + 56, by], [bx + 66, by - 8], [bx + 66, by + 28], [bx + 56, by + 36]], true) });
-  S.push({ d: hatch(bx + 54, by - 10, bx + 68, by + 38, 1.7, r), k: "hatch", clip: "box" });
-  const stones: Pt[] = [
-    [bx + 12, by + 28],
-    [bx + 22, by + 30],
-    [bx + 32, by + 28],
-    [bx + 42, by + 30],
-    [bx + 17, by + 21],
-    [bx + 28, by + 21],
-    [bx + 38, by + 22],
-    [bx + 24, by + 13],
-  ];
-  stones.forEach(([x, y]) => S.push({ d: oval(x, y, 4.6, 3.4, r() * 1.2), k: "line" }));
-  S.push({ d: oval(bx + 30, by - 26, 4.6, 3.4, 0.4), k: "line" });
-  S.push({ d: seg([bx + 30, by - 44], [bx + 30, by - 33]) + seg([bx + 27, by - 40], [bx + 30, by - 33]) + seg([bx + 33, by - 40], [bx + 30, by - 33]), k: "guide" });
-  return { strokes: S, clips: C, masks: [], notes: [{ x: 292, y: 44, text: "il conto dei giorni" }] };
+  const c: Pt = [150, 106];
+  const R = 88;
+  const sph = sphere(c, R, 0.12);
+  disk(S, C, c, R, r, "limb");
+  for (const lo of [-60, -30, 30, 60]) S.push({ d: sph.meridian(lo), k: "fine" });
+  S.push({ d: sph.parallel(0), k: "fine" });
+  S.push({ d: sph.meridian(0), k: "line" });
+  const lat = 19;
+  // the path of the group, and an arrow for the direction of rotation
+  S.push({ d: sph.front(Array.from({ length: 30 }, (_, i) => [lat, -86 + (150 * i) / 29] as [number, number])), k: "guide" });
+  const days = [-76, -63, -50, -37, -24, -11, 2];
+  const sizes = [3.2, 4.4, 5.6, 6.8, 7, 6.4, 5.4];
+  days.forEach((lo, i) => group(S, sph, lat, lo, sizes[i], r));
+  // the first sighting, circled and marked
+  const f = sph.at(lat, days[0]).p;
+  S.push({ d: circle(f[0], f[1], 11, 30), k: "line" });
+  S.push({ d: seg([f[0] - 6, f[1] - 13], [f[0] - 26, f[1] - 46]), k: "line" });
+  S.push({ d: seg([f[0] - 6, f[1] - 13], [f[0] - 12, f[1] - 18]) + seg([f[0] - 6, f[1] - 13], [f[0] - 4, f[1] - 21]), k: "line" });
+  const e = sph.at(lat, 66).p;
+  const e2 = sph.at(lat, 74).p;
+  S.push({ d: seg(e, e2), k: "line" });
+  S.push({ d: seg(e2, add(e2, [-5, -4])) + seg(e2, add(e2, [-5, 4])), k: "line" });
+  return { strokes: S, clips: C, masks: [] };
 }
 
-function hourglass(): Study {
+// Results: the rotation of the Sun, about 27 days as seen from the Earth. The equator turns faster than
+// high latitudes, so a straight line of points on the surface becomes a curve.
+function rotation(): Study {
   const r = rng(5);
   const S: Stroke[] = [];
   const C: Shape[] = [];
-  const cx = 150;
-  const top = 30;
-  const bot = 182;
-  const neck = (top + bot) / 2;
-  // construction: axis, levels, and the compass arcs that set each bulb
-  S.push({ d: seg([cx, 8], [cx, 204]), k: "guide" });
-  S.push({ d: seg([70, top], [230, top]) + seg([70, bot], [230, bot]) + seg([96, neck], [204, neck]), k: "guide" });
-  S.push({ d: circle(cx, neck - 38, 40) + circle(cx, neck + 38, 40), k: "guide" });
-  // the plates, as ellipses in perspective, with their thickness
-  for (const y of [top, bot]) {
-    const up = y === top;
-    S.push({ d: oval(cx, y, 56, 9), k: "bold" });
-    S.push({ d: smooth(ell(cx, y + (up ? -7 : 7), 56, 9, 0, up ? Math.PI : 0, up ? Math.PI * 2 : Math.PI, 30)), k: "line" });
-    S.push({ d: seg([cx - 56, y], [cx - 56, y + (up ? -7 : 7)]) + seg([cx + 56, y], [cx + 56, y + (up ? -7 : 7)]), k: "line" });
+  const c: Pt = [140, 110];
+  const R = 80;
+  const sph = sphere(c, R, 0.34);
+  const n = sph.at(90, 0).p;
+  const s = sph.at(-90, 0).p;
+  S.push({ d: seg(add(n, [n[0] - s[0], n[1] - s[1]], 0.2), add(s, [s[0] - n[0], s[1] - n[1]], 0.14)), k: "guide" });
+  disk(S, C, c, R, r, "limb");
+  for (const la of [-60, -30, 30, 60]) S.push({ d: sph.parallel(la), k: "fine" });
+  S.push({ d: sph.parallel(0), k: "line" });
+  // straight meridians at the start, and the same lines later, bent by faster rotation at the equator
+  for (const lo of [-40, 0, 40]) {
+    S.push({ d: sph.meridian(lo, -75, 75), k: "guide" });
+    S.push({ d: sph.front(Array.from({ length: 31 }, (_, i) => {
+      const la = -75 + (150 * i) / 30;
+      const cs = Math.cos(la * RAD);
+      return [la, lo + 34 * cs * cs - 6] as [number, number];
+    })), k: "line" });
   }
-  // turned posts with beads
-  for (const x of [cx - 46, cx + 46]) {
-    S.push({ d: seg([x - 2.6, top + 6], [x - 2.6, bot - 6]) + seg([x + 2.6, top + 6], [x + 2.6, bot - 6]), k: "line" });
-    for (const y of [top + 12, neck, bot - 12]) S.push({ d: oval(x, y, 4.6, 3.4), k: "line" });
-    C.push({ id: `post${x}`, d: poly([[x, top + 6], [x + 2.6, top + 6], [x + 2.6, bot - 6], [x, bot - 6]], true) });
-    S.push({ d: hatch(x - 1, top, x + 4, bot, 1.8, r), k: "hatch", clip: `post${x}` });
-  }
-  S.push({ d: seg([cx, top + 9], [cx, bot - 9]), k: "fine" });
-  // the glass
-  const right: Pt[] = [
-    [cx + 30, top + 6],
-    [cx + 34, top + 22],
-    [cx + 28, top + 44],
-    [cx + 12, neck - 10],
-    [cx + 3, neck],
-    [cx + 12, neck + 10],
-    [cx + 28, bot - 44],
-    [cx + 34, bot - 22],
-    [cx + 30, bot - 6],
-  ];
-  const left = right.map(([x, y]) => [2 * cx - x, y] as Pt);
-  S.push({ d: smooth(right), k: "bold" });
-  S.push({ d: smooth(left), k: "bold" });
-  S.push({ d: smooth(left.slice(1, 4).map(([x, y]) => [x + 6, y + 2] as Pt)), k: "fine" });
-  const glass = poly([...right, ...[...left].reverse()], true);
-  // sand above, the falling thread, the cone below
-  const sandTop = top + 40;
-  S.push({ d: smooth(ell(cx, sandTop, 26, 4, 0, 0, Math.PI * 2, 30)), k: "line" });
-  C.push({ id: "upper", d: poly([[cx - 40, sandTop], [cx + 40, sandTop], [cx + 6, neck], [cx - 6, neck]], true) });
-  S.push({ d: hatch(cx - 30, sandTop, cx + 30, neck, 1.7, r), k: "hatch", clip: "upper" });
-  S.push({ d: seg([cx, neck], [cx, bot - 30]), k: "fine" });
-  const cone: Pt[] = [
-    [cx - 32, bot - 8],
-    [cx - 14, bot - 20],
-    [cx, bot - 30],
-    [cx + 14, bot - 20],
-    [cx + 32, bot - 8],
-  ];
-  S.push({ d: smooth(cone), k: "line" });
-  C.push({ id: "pile", d: poly([...cone, [cx + 32, bot], [cx - 32, bot]], true) });
-  S.push({ d: hatch(cx - 34, bot - 32, cx + 34, bot, 1.6, r), k: "hatch", clip: "pile" });
-  // the shadow side of the glass
-  C.push({ id: "glass", d: glass });
-  S.push({ d: hatch(cx + 16, top, cx + 36, bot, 2.2, r, -38), k: "hatch", clip: "glass" });
-  return { strokes: S, clips: C, masks: [], notes: [{ x: 90, y: 112, text: "la misura del tempo" }] };
+  // the turning arrow round the north pole
+  const top = sph.at(90, 0).p;
+  const ring = ell(top[0], top[1] - 18, 30, 7, 0, 0.3, Math.PI * 1.75, 30);
+  S.push({ d: smooth(ring), k: "line" });
+  const tip = ring[ring.length - 1];
+  S.push({ d: seg(tip, add(tip, [-1, 6])) + seg(tip, add(tip, [7, 2])), k: "line" });
+  // a second, smaller construction: the same line of points as seen from above the pole
+  const o: Pt = [258, 150];
+  S.push({ d: circle(o[0], o[1], 30), k: "line" });
+  S.push({ d: seg(o, [o[0], o[1] - 30]), k: "guide" });
+  S.push({ d: smooth([[o[0], o[1]], [o[0] + 8, o[1] - 14], [o[0] + 20, o[1] - 23]]), k: "bold" });
+  S.push({ d: smooth(ell(o[0], o[1], 12, 12, 0, -Math.PI / 2, -0.6, 10)), k: "fine" });
+  return { strokes: S, clips: C, masks: [] };
 }
 
-function cloud(): Study {
+// Limitations: the first observation is not the emergence. Seen from above the north pole, the Earth is
+// below. A group that emerges behind the east limb is first seen only when the rotation brings it into
+// view, often far from the central meridian.
+function limb(): Study {
   const r = rng(2);
   const S: Stroke[] = [];
   const C: Shape[] = [];
-  const M: Shape[] = [];
-  const sun: Pt = [196, 74];
-  // the cloud: a row of billows over a flat base, each with a curl inside
-  const billows: [number, number, number][] = [
-    [62, 140, 24],
-    [98, 118, 30],
-    [142, 108, 30],
-    [184, 116, 28],
-    [222, 128, 24],
-    [252, 144, 18],
-  ];
-  const edge: Pt[] = [[36, 160]];
-  billows.forEach(([x, y, rad]) => {
-    ell(x, y, rad, rad * 0.92, 0, Math.PI * 1.05, Math.PI * 1.95, 10).forEach((p) => edge.push(p));
-  });
-  edge.push([272, 160]);
-  const outline = smooth(edge);
-  const body = poly([...edge, [272, 172], [36, 172]], true);
-  M.push({ id: "front", d: body });
-  // the Sun behind it: construction, disk and long rays, all hidden behind the cloud
-  S.push({ d: seg([sun[0] - 60, sun[1]], [sun[0] + 60, sun[1]]) + seg([sun[0], sun[1] - 60], [sun[0], sun[1] + 40]), k: "guide", mask: "front" });
-  S.push({ d: circle(sun[0], sun[1], 34), k: "bold", mask: "front" });
-  S.push({ d: radial(sun[0], sun[1], 40, 70, 36, r), k: "fine", mask: "front" });
-  C.push({ id: "limb", d: circle(sun[0], sun[1], 33.4) + circle(sun[0] - 5, sun[1] - 5, 31), evenodd: true });
-  S.push({ d: hatch(sun[0] - 34, sun[1] - 34, sun[0] + 34, sun[1] + 34, 2.1, r), k: "hatch", clip: "limb", mask: "front" });
-  S.push({ d: outline, k: "bold" });
-  billows.forEach(([x, y, rad], i) => {
-    S.push({ d: spiral(x + rad * 0.15, y + rad * 0.25, rad * 0.55, 1.4, i % 2 ? 1 : -1, -Math.PI / 2), k: "line" });
-    S.push({ d: smooth(ell(x, y + rad * 0.45, rad * 0.85, rad * 0.35, 0, 0.2, Math.PI - 0.2, 14)), k: "fine" });
-  });
-  S.push({ d: seg([36, 160], [272, 160]), k: "line" });
-  // shade on the underside of the billows, crossed where it is darkest
-  C.push({ id: "cloud", d: body });
-  S.push({ d: hatch(36, 118, 272, 166, 2, r), k: "hatch", clip: "cloud" });
-  C.push({ id: "base", d: poly([[36, 148], [272, 148], [272, 166], [36, 166]], true) });
-  S.push({ d: hatch(36, 146, 272, 166, 2.4, r, -38), k: "hatch", clip: "base" });
-  // rain below, in long fine strokes
-  S.push({ d: hatch(60, 168, 250, 206, 7, r, 104), k: "fine" });
-  return { strokes: S, clips: C, masks: M, notes: [{ x: 118, y: 40, text: "il sole velato" }] };
+  // the disk as seen from the Earth, with a group just inside the east limb
+  const c: Pt = [86, 102];
+  const R = 68;
+  const sph = sphere(c, R, 0.1);
+  disk(S, C, c, R, r, "limb");
+  for (const lo of [-60, -30, 30, 60]) S.push({ d: sph.meridian(lo), k: "fine" });
+  S.push({ d: sph.meridian(0), k: "line" });
+  S.push({ d: sph.parallel(0), k: "fine" });
+  group(S, sph, 14, -66, 6, r);
+  // the same Sun from above the north pole
+  const o: Pt = [224, 92];
+  const Q = 52;
+  S.push({ d: seg([o[0], o[1] - Q - 12], [o[0], 194]), k: "guide" });
+  S.push({ d: seg([o[0] - Q - 12, o[1]], [o[0] + Q + 12, o[1]]), k: "guide" });
+  S.push({ d: "", k: "glow", g: [o[0], o[1], Q] });
+  S.push({ d: circle(o[0], o[1], Q), k: "bold" });
+  // the half of the Sun that cannot be seen from the Earth
+  C.push({ id: "backDisk", d: circle(o[0], o[1], Q - 0.5) });
+  S.push({ d: hatch(o[0] - Q, o[1] - Q, o[0] + Q, o[1], 2.2, r), k: "hatch", clip: "backDisk" });
+  // the line of sight from the Earth, the central meridian, and the group at about 65° east
+  S.push({ d: seg([o[0], 190], [o[0], o[1] + Q]), k: "line" });
+  S.push({ d: seg([o[0] - 4, 183], [o[0], 190]) + seg([o[0] + 4, 183], [o[0], 190]), k: "line" });
+  const ang = (deg: number): Pt => [o[0] - Math.sin(deg * RAD) * Q, o[1] + Math.cos(deg * RAD) * Q];
+  S.push({ d: seg(o, ang(65)), k: "line" });
+  S.push({ d: circle(ang(65)[0], ang(65)[1], 3.4, 16), k: "bold" });
+  S.push({ d: smooth(Array.from({ length: 14 }, (_, i) => {
+    const t = (65 * i) / 13;
+    return [o[0] - Math.sin(t * RAD) * 20, o[1] + Math.cos(t * RAD) * 20] as Pt;
+  })), k: "line" });
+  // where it emerged, behind the limb, and the arc the rotation carried it along
+  S.push({ d: seg(o, ang(115)), k: "guide" });
+  S.push({ d: circle(ang(115)[0], ang(115)[1], 3, 16), k: "line" });
+  S.push({ d: smooth(Array.from({ length: 14 }, (_, i) => {
+    const t = 115 - (50 * i) / 13;
+    return [o[0] - Math.sin(t * RAD) * (Q + 7), o[1] + Math.cos(t * RAD) * (Q + 7)] as Pt;
+  })), k: "line" });
+  const tip = ang(68);
+  const tt = add(o, [tip[0] - o[0], tip[1] - o[1]], (Q + 7) / Q);
+  S.push({ d: seg(tt, add(tt, [-2, -6])) + seg(tt, add(tt, [-6, 2])), k: "line" });
+  return { strokes: S, clips: C, masks: [] };
 }
 
-const BUILD: Record<SketchKind, () => Study> = { observe, butterfly, gear, hourglass, cloud };
+const BUILD: Record<SketchKind, () => Study> = { position, track, rotation, limb };
 
 // ---------- drawing on scroll ----------
 
 // Windows on the scroll progress of the drawing (0: it enters at the bottom, 1: it leaves at the top).
-const IN: [number, number] = [0.08, 0.4];
-const OUT: [number, number] = [0.64, 0.88];
-const NOTE_IN: [number, number] = [0.38, 0.46];
-const NOTE_OUT: [number, number] = [0.6, 0.66];
+const IN: [number, number] = [0.05, 0.32];
+const OUT: [number, number] = [0.72, 0.94];
 
 function Line({ s, p, i, n, uid, still }: { s: Stroke; p: MotionValue<number>; i: number; n: number; uid: string; still: boolean }) {
   // Each stroke has its own part of the window; the parts overlap, so the pen keeps moving.
@@ -519,27 +381,8 @@ function Line({ s, p, i, n, uid, still }: { s: Stroke; p: MotionValue<number>; i
     mask: s.mask ? `url(#${uid}${s.mask})` : undefined,
   };
   if (still) return <path {...props} />;
-  return <motion.path {...props} style={{ pathLength, pathOffset: erased, opacity }} />;
-}
-
-// A note in mirror writing. It appears from right to left, the way it was written.
-function MirrorNote({ note, p, uid, k, still }: { note: Note; p: MotionValue<number>; uid: string; k: number; still: boolean }) {
-  const W = 130;
-  const drawn = useTransform(p, NOTE_IN, [0, 1], { clamp: true });
-  const erased = useTransform(p, NOTE_OUT, [0, 1], { clamp: true });
-  const x = useTransform(() => note.x - W * drawn.get());
-  const width = useTransform(() => Math.max(0, W * (drawn.get() - erased.get())));
-  const id = `${uid}note${k}`;
-  return (
-    <>
-      <clipPath id={id}>{still ? <rect x={note.x - W} y={note.y - 12} width={W} height={16} /> : <motion.rect x={x} y={note.y - 12} width={width} height={16} />}</clipPath>
-      <g clipPath={`url(#${id})`}>
-        <text className="sk-note" transform={`translate(${note.x} ${note.y}) scale(-1 1)`}>
-          {note.text}
-        </text>
-      </g>
-    </>
-  );
+  const style = s.k === "umbra" ? { pathLength, pathOffset: erased, opacity, fillOpacity: pathLength } : { pathLength, pathOffset: erased, opacity };
+  return <motion.path {...props} style={style} />;
 }
 
 export function Sketch({ kind, className }: { kind: SketchKind; className?: string }) {
@@ -548,24 +391,26 @@ export function Sketch({ kind, className }: { kind: SketchKind; className?: stri
   const uid = `sk${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const study = useMemo(() => BUILD[kind](), [kind]);
   const { scrollYProgress: p } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const paper = useTransform(p, [0.02, 0.1, 0.9, 0.98], [0, 1, 1, 0]);
+  const glow = useTransform(p, [0.03, 0.18, 0.84, 0.98], [0, 1, 1, 0]);
+  const glows = study.strokes.filter((s) => s.k === "glow");
+  const lines = study.strokes.filter((s) => s.k !== "glow");
   return (
     <div ref={ref} className={`sketch${className ? ` ${className}` : ""}`} aria-hidden="true">
       <svg viewBox="0 0 300 210">
         <defs>
-          <radialGradient id={`${uid}paper`} cx="45%" cy="40%" r="75%">
-            <stop offset="0" stopColor="#f1e6cc" />
-            <stop offset="0.6" stopColor="#e6d5b2" />
-            <stop offset="1" stopColor="#cdb488" />
+          {/* the disk: bright at the centre and darker toward the limb, as the real Sun */}
+          <radialGradient id={`${uid}sun`}>
+            <stop offset="0" stopColor="#ffe2a0" stopOpacity="0.34" />
+            <stop offset="0.65" stopColor="#ff9a3c" stopOpacity="0.2" />
+            <stop offset="0.95" stopColor="#d9531a" stopOpacity="0.14" />
+            <stop offset="1" stopColor="#d9531a" stopOpacity="0" />
           </radialGradient>
-          <radialGradient id={`${uid}fox`}>
-            <stop offset="0" stopColor="#a07a48" stopOpacity="0.16" />
-            <stop offset="1" stopColor="#a07a48" stopOpacity="0" />
+          {/* a faint halo just outside the limb */}
+          <radialGradient id={`${uid}halo`}>
+            <stop offset="0.6" stopColor="#ff8a1f" stopOpacity="0" />
+            <stop offset="0.67" stopColor="#ffa04a" stopOpacity="0.2" />
+            <stop offset="1" stopColor="#ff8a1f" stopOpacity="0" />
           </radialGradient>
-          <filter id={`${uid}deckle`} x="-4%" y="-4%" width="108%" height="108%">
-            <feTurbulence type="fractalNoise" baseFrequency={0.05} numOctaves={3} seed={4} result="n" />
-            <feDisplacementMap in="SourceGraphic" in2="n" scale={7} />
-          </filter>
           <filter id={`${uid}ink`} x="-2%" y="-2%" width="104%" height="104%">
             <feTurbulence type="fractalNoise" baseFrequency={0.7} numOctaves={1} seed={2} result="n" />
             <feDisplacementMap in="SourceGraphic" in2="n" scale={0.9} />
@@ -582,17 +427,17 @@ export function Sketch({ kind, className }: { kind: SketchKind; className?: stri
             </mask>
           ))}
         </defs>
-        <motion.g style={still ? undefined : { opacity: paper }}>
-          <rect x="6" y="6" width="288" height="198" rx="2" fill={`url(#${uid}paper)`} filter={`url(#${uid}deckle)`} />
-          <ellipse cx="62" cy="168" rx="34" ry="24" fill={`url(#${uid}fox)`} />
-          <ellipse cx="258" cy="34" rx="26" ry="18" fill={`url(#${uid}fox)`} />
+        <motion.g style={still ? undefined : { opacity: glow }}>
+          {glows.map((s, i) => (
+            <g key={i}>
+              <circle cx={s.g![0]} cy={s.g![1]} r={s.g![2] * 1.5} fill={`url(#${uid}halo)`} />
+              <circle cx={s.g![0]} cy={s.g![1]} r={s.g![2]} fill={`url(#${uid}sun)`} />
+            </g>
+          ))}
         </motion.g>
         <g filter={`url(#${uid}ink)`}>
-          {study.strokes.map((s, i) => (
-            <Line key={i} s={s} p={p} i={i} n={study.strokes.length} uid={uid} still={still} />
-          ))}
-          {study.notes.map((note, k) => (
-            <MirrorNote key={k} note={note} p={p} uid={uid} k={k} still={still} />
+          {lines.map((s, i) => (
+            <Line key={i} s={s} p={p} i={i} n={lines.length} uid={uid} still={still} />
           ))}
         </g>
       </svg>

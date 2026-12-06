@@ -695,7 +695,7 @@ table.board6 { min-width: 760px; }
 @media (min-width: 1100px) {
   :root { --rail-w: 210px; }
   body.has-rail main .wrap { width: min(1180px, 100% - var(--rail-w) - 4.5rem); margin-left: max(var(--rail-w) + 1.5rem, (100% - 1180px) / 2); margin-right: auto; }
-  .rail { position: fixed; left: 0; bottom: 0; width: var(--rail-w); margin: 0; padding: 2rem 1rem 2rem 1.4rem; background: transparent; box-shadow: none; border: 0; border-right: 1px solid var(--line-soft); }
+  .rail { position: fixed; left: 0; bottom: 0; width: var(--rail-w); margin: 0; padding: 2rem 1rem 2rem 1.4rem; background: transparent; box-shadow: none; border: 0; }
   .rail-inner { height: 100%; }
   .rail-line { top: 18px; bottom: 18px; left: 6px; right: auto; width: 2px; height: auto; }
   .rail-fill { transform-origin: center top; transform: scaleY(var(--rail-p, 0)); }
@@ -708,33 +708,129 @@ table.board6 { min-width: 760px; }
   body.has-rail .week-hero h1.one-line { font-size: clamp(1.25rem, calc((100vw - var(--rail-w) - 4.5rem) * .058), 4.4rem); }
 }
 
-/* Week pages: ink drawings beside some section titles. They draw in on scroll and erase as the section leaves. */
-.section-head.has-sketch { grid-template-columns: minmax(0, 1fr) auto; column-gap: 2.5rem; align-items: start; }
-.section-head.has-sketch > :not(.sketch) { grid-column: 1; }
-.sketch { grid-column: 2; grid-row: 1 / span 4; align-self: center; width: clamp(220px, 23vw, 300px); pointer-events: none; transform: rotate(-1.2deg); filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .45)); }
+/* Week pages: ink studies beside some section titles. A study sits in the space at the right of its title
+   block and does not change the height of the block, so the spacing of titles and text stays the same.
+   Narrow screens have no space beside the title, so the studies do not show there. */
+.section-head.has-sketch { position: relative; padding-right: calc(clamp(200px, 19vw, 250px) + 1.5rem); }
+.sketch { position: absolute; right: -1.25rem; top: -2.25rem; width: clamp(200px, 19vw, 250px); pointer-events: none; }
 .sketch svg { display: block; width: 100%; height: auto; overflow: visible; }
-.sketch path { fill: none; stroke: #3b2819; stroke-linecap: round; stroke-linejoin: round; }
-.sketch .sk-guide { stroke: #a4482e; stroke-width: .45; opacity: .5; }
-.sketch .sk-line { stroke-width: 1; }
-.sketch .sk-bold { stroke-width: 1.45; }
-.sketch .sk-fine { stroke-width: .6; opacity: .85; }
-.sketch .sk-hatch { stroke-width: .5; opacity: .8; }
-.sketch .sk-note { font: italic 9px var(--font-display); fill: #5b3d26; letter-spacing: .02em; }
-@media (max-width: 760px) {
-  .section-head.has-sketch { grid-template-columns: minmax(0, 1fr); }
-  .sketch { grid-column: 1; grid-row: auto; order: -1; width: min(280px, 80vw); }
+.sketch path { fill: none; stroke: #f3d9b1; stroke-linecap: round; stroke-linejoin: round; }
+.sketch .sk-guide { stroke: #e07a5f; stroke-width: .5; opacity: .5; }
+.sketch .sk-line { stroke-width: 1; opacity: .9; }
+.sketch .sk-bold { stroke: #ffc46b; stroke-width: 1.5; }
+.sketch .sk-fine { stroke: #d9b98c; stroke-width: .6; opacity: .6; }
+.sketch .sk-hatch { stroke: #ff8a1f; stroke-width: .55; opacity: .55; }
+.sketch .sk-umbra { stroke: #ffb35c; stroke-width: 1; fill: #1d0d06; }
+@media (max-width: 900px) {
+  .section-head.has-sketch { padding-right: 0; }
+  .sketch { display: none; }
 }
 
 /* Week pages: a notebook figure with a short guide to reading it. */
 .rfig { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.75rem; align-items: center; padding: 1.25rem; border: 1px solid var(--line-soft); border-radius: 14px; background: rgba(255, 255, 255, .015); }
 .rfig .fig figcaption { margin-top: .55rem; }
 .rfig.wide { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
-.rfig.wide .rfig-read { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.25rem; }
-.rfig.wide .rfig-read h4 { grid-column: 1 / -1; }
 .rfig-read h4 { margin: 0 0 .6rem; font: 500 .72rem var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--amber); }
-.rfig-read p { margin: 0 0 .7rem; font-size: .98rem; color: var(--ink-2); }
+.rfig-read p { display: inline; max-width: none; margin: 0; font-size: .98rem; color: var(--ink-2); }
+.rfig-read p + p::before { content: " "; }
 .rfig-read p:last-child { margin-bottom: 0; }
+/* Analysis steps: reading text on the page, the figure in a glass box, the result at the end. */
+.asteps { display: grid; }
+.astep { --indent: 3.75rem; display: grid; gap: 1.4rem; padding-top: 3rem; }
+.asteps > .astep:first-child { padding-top: .5rem; }
+.astep + .astep { border-top: 1px solid var(--line-soft); margin-top: 3rem; }
+.astep-head { display: flex; gap: 1.1rem; align-items: baseline; }
+.astep-n { flex: 0 0 calc(var(--indent) - 1.1rem); font: italic 400 2.4rem/1 var(--font-display); color: rgba(255, 197, 107, .7); }
+.astep-head h3 { margin: 0; font-size: clamp(1.3rem, 1.05rem + .9vw, 1.7rem); text-wrap: balance; }
+.astep-task { display: block; margin-top: .4rem; font: 500 .7rem var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.astep-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; padding-left: var(--indent); }
+.astep-body.solo { grid-template-columns: minmax(0, 68ch); }
+.astep-prose { display: grid; gap: 1.1rem; max-width: 68ch; }
+.astep-k { display: block; margin-bottom: .35rem; font: 500 .7rem var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
+.astep-prose p { margin: 0; color: var(--ink-2); }
+.astep > .rfig, .astep > .astep-chart { margin-left: var(--indent); }
+.astep-result { margin-left: var(--indent); padding: 1.15rem 1.4rem 1.25rem; border: 1px solid rgba(255, 196, 107, .3); border-radius: 14px; background: linear-gradient(135deg, rgba(255, 170, 70, .13), rgba(255, 140, 40, .04) 70%); box-shadow: 0 12px 32px -22px rgba(255, 150, 50, .45), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.astep-result .astep-k { color: #ffc46b; }
+section:has(> .wrap > .asteps) { padding-bottom: clamp(2rem, 4vw, 3rem); }
+#prep:has(.ds-track) { padding-bottom: clamp(2rem, 4vw, 3rem); }
+section:has(> .wrap > .asteps) + section { padding-top: clamp(2.5rem, 5vw, 4rem); }
+.astep-result p { margin: 0 0 .6rem; max-width: none; color: var(--ink); font-size: 1.04rem; }
+.astep-result p:last-child { margin-bottom: 0; }
+.astep-chart-note { margin: 0 0 1rem; font-size: .92rem; color: var(--ink-2); }
+#prep .ds-track { margin-top: 2.5rem; }
+@media (max-width: 900px) {
+  .astep { --indent: 0rem; }
+  .astep-n { flex-basis: auto; font-size: 2rem; }
+  .astep-body { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+}
+.formula .eq { font-size: .95rem; line-height: 2; padding: 1.1rem 1.4rem; border: 1px solid rgba(255, 196, 107, .22); border-radius: 14px; background: linear-gradient(160deg, rgba(255, 170, 70, .07), rgba(8, 7, 14, .6) 60%); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .05); backdrop-filter: none; -webkit-backdrop-filter: none; color: var(--ink); }
+.formula .eq::before { display: none; }
+.eq-terms { display: grid; gap: .5rem; margin: 0 0 1.6rem; }
+.eq-terms > div { display: grid; grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr); gap: .9rem; align-items: baseline; }
+.eq-terms dt { font: 500 .85rem var(--font-mono); color: var(--amber); white-space: nowrap; }
+.eq-terms dd { margin: 0; font-size: .95rem; color: var(--ink-2); }
 @media (max-width: 760px) {
-  .rfig, .rfig.wide .rfig-read { grid-template-columns: minmax(0, 1fr); }
+  .rfig { grid-template-columns: minmax(0, 1fr); }
   .rfig { padding: .9rem; }
 }
+
+/* ---------- Liquid glass ----------
+   Text boxes are frosted glass: a faint light gradient, a blur of what is behind, a bright edge along the
+   top, and a thin rim that catches warm light on one corner and cool light on the opposite corner.
+   A few large, slow glows behind the page give the glass something to blur. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(36% 30% at 16% 24%, rgba(255, 138, 31, .14), transparent 70%),
+    radial-gradient(30% 26% at 84% 40%, rgba(214, 72, 110, .10), transparent 70%),
+    radial-gradient(34% 30% at 60% 88%, rgba(64, 170, 210, .09), transparent 70%);
+  filter: blur(30px);
+  animation: glass-drift 42s ease-in-out infinite alternate;
+}
+@keyframes glass-drift { to { transform: translate3d(2%, -3%, 0) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { body::after { animation: none; } }
+
+.panel, .callout, .rfig, .stats, .eq, .syl-goal {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(155deg, rgba(255, 255, 255, .07) 0%, rgba(255, 255, 255, .022) 38%, rgba(255, 255, 255, .012) 64%, rgba(255, 255, 255, .035) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, .05);
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .13),
+    inset 0 -1px 0 rgba(0, 0, 0, .35),
+    0 24px 48px -28px rgba(0, 0, 0, .85);
+}
+.panel::before, .callout::before, .rfig::before, .stats::before, .eq::before, .syl-goal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 226, 180, .4), rgba(255, 255, 255, .05) 26%, rgba(255, 255, 255, 0) 55%, rgba(140, 200, 255, .16) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.callout { background: linear-gradient(155deg, rgba(255, 138, 31, .13), rgba(255, 138, 31, .025) 55%, rgba(255, 255, 255, .03)); }
+.callout.cool { background: linear-gradient(155deg, rgba(102, 198, 228, .12), rgba(102, 198, 228, .02) 55%, rgba(255, 255, 255, .03)); }
+.callout.cool::before { background: linear-gradient(135deg, rgba(160, 220, 255, .38), rgba(255, 255, 255, .04) 30%, rgba(255, 255, 255, 0) 60%, rgba(255, 200, 150, .14) 100%); }
+.stats { overflow: visible; gap: 0; }
+.stat { background: transparent; }
+.stat + .stat { box-shadow: inset 1px 0 0 rgba(255, 255, 255, .06); }
+
+/* Task numbers: a quiet serif numeral, not a badge. */
+.step-num { width: auto; height: auto; border: 0; border-radius: 0; background: none; display: block; padding-top: .1rem; font: italic 400 2.3rem/1 var(--font-display); color: rgba(255, 197, 107, .7); }
+/* About: the formulas and the week goals use the same glass, with a tint for the phase. */
+.eq { border-radius: 16px; }
+.syl-goal.phase-A { background: linear-gradient(155deg, rgba(255, 138, 31, .1), rgba(255, 255, 255, .02) 50%, rgba(255, 255, 255, .03)); }
+.syl-goal.phase-B { background: linear-gradient(155deg, rgba(181, 156, 255, .1), rgba(255, 255, 255, .02) 50%, rgba(255, 255, 255, .03)); }
+.syl-goal.phase-B::before { background: linear-gradient(135deg, rgba(210, 195, 255, .4), rgba(255, 255, 255, .05) 26%, rgba(255, 255, 255, 0) 55%, rgba(255, 200, 150, .14) 100%); }

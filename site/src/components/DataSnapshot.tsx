@@ -196,14 +196,19 @@ export function DataSnapshot() {
         <p className="ds-note ds-key">
           <i aria-hidden="true" />
           <span>
-            The orange row is group <code>{s.group}</code> on the first day that an observer saw it. The next part follows this group from its first row to its last row.
+            The orange row is group <code>{s.group}</code> on the first day that an observer saw it. The section “Data preparation” below follows this group from its first row to its last row.
           </span>
         </p>
       </Reveal>
-
-      <GroupTrack s={s} />
     </>
   );
+}
+
+// The worked example for data preparation: one group, from its rows to its event. It loads the same snapshot.
+export function GroupTrackExample() {
+  const state = useJson<Snapshot>(1, "snapshot.json");
+  if (state.status !== "ready") return null;
+  return <GroupTrack s={state.metrics} />;
 }
 
 // One group from many rows to one event, in three steps: its rows, the row we keep, and the size and cycle check.
