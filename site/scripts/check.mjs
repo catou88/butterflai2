@@ -23,6 +23,7 @@ const W4 = join(REPO, "submissions/weeks/week_04");
 const W5 = join(REPO, "submissions/weeks/week_05");
 const W6 = join(REPO, "submissions/weeks/week_06");
 const W7 = join(REPO, "submissions/weeks/week_07");
+const W8 = join(REPO, "submissions/weeks/week_08");
 const failures = [];
 const fail = (msg) => failures.push(msg);
 
@@ -40,6 +41,7 @@ const sources = [
   join(W6, "REPORT.md"),
   join(REPO, "weeks/week_06/README.md"),
   join(W7, "REPORT.md"),
+  join(W8, "REPORT.md"),
   join(REPO, "weeks/week_07/README.md"),
   join(REPO, "weeks/week_08/README.md"),
   join(REPO, "README.md"),
@@ -84,7 +86,7 @@ walk(metrics6);
 
 const notebookText = (path) =>
   JSON.parse(readFileSync(path, "utf8")).cells.map((c) => [].concat(c.source).join("")).join("\n");
-const notebooks = [join(W1, "01_counting_process.ipynb"), join(W2, "02_rate_1d.ipynb"), join(W3, "03_latent_belt.ipynb"), join(W4, "04_scoreboard1.ipynb"), join(W5, "05_neural_fields.ipynb"), join(W6, "06_memory.ipynb"), join(W7, "07_longitude.ipynb")].map(notebookText);
+const notebooks = [join(W1, "01_counting_process.ipynb"), join(W2, "02_rate_1d.ipynb"), join(W3, "03_latent_belt.ipynb"), join(W4, "04_scoreboard1.ipynb"), join(W5, "05_neural_fields.ipynb"), join(W6, "06_memory.ipynb"), join(W7, "07_longitude.ipynb"), join(W8, "08a_train.ipynb")].map(notebookText);
 // Week 7 has no metrics.json: its page quotes numbers that the executed notebook prints, so the printed
 // (stream) outputs of that notebook are part of the corpus too.
 const notebookOutputs = (path) =>
@@ -94,7 +96,8 @@ const notebookOutputs = (path) =>
     .map((o) => [].concat(o.text).join(""))
     .join("\n");
 const outputs7 = notebookOutputs(join(W7, "07_longitude.ipynb"));
-const corpus = [...sources.map((p) => readFileSync(p, "utf8")), ...notebooks, outputs7].join("\n").replace(/[–−]/g, "-");
+const outputs8 = notebookOutputs(join(W8, "08a_train.ipynb"));
+const corpus = [...sources.map((p) => readFileSync(p, "utf8")), ...notebooks, outputs7, outputs8].join("\n").replace(/[–−]/g, "-");
 
 // ---------- 1. prose numbers ----------
 const SIGNIFICANT = /\d{1,3}(?:,\d{3})+|\d+\.\d+%?|\d{3,}|\d+%/g;
@@ -338,6 +341,24 @@ for (const f of ["fig1_aligned_butterfly", "fig2_field_emission", "fig2b_mesh_re
   for (const f of ["fig1_strobe", "fig2_rotation", "fig3_aperture", "fig4_colocation_null", "fig5_residual", "fig6_gauge", "fig7_active_longitude", "fig8_variants", "fig9_mark_map", "fig10_bracket", "fig11_leaks", "fig12_generated", "fig13_week", "fig14_lag_profile", "fig15_arrow", "fig16_pooling", "fig17_mechanism"]) {
     audited++;
     if (!existsSync(join(pub7, `${f}.png`))) fail(`missing week 7 figure ${f}.png`);
+  }
+}
+
+// Week 8: no metrics.json either. The strings the page draws (src/data/week8.ts) must appear exactly in
+// week_08/REPORT.md or in the executed 08a notebook (cells or printed output); the 13 figures must exist.
+{
+  const { W8: values8, W8_BOARD: board8 } = await import("../src/data/week8.ts");
+  const source8 = [readFileSync(join(W8, "REPORT.md"), "utf8"), notebooks[7], outputs8].join("\n").replace(/[–−]/g, "-");
+  const check8 = (key, text) => {
+    audited++;
+    if (!source8.includes(text.replace(/[–−]/g, "-"))) fail(`week 8 value ${key} = "${text}" not found in week_08/REPORT.md or the notebook`);
+  };
+  for (const [key, text] of Object.entries(values8)) check8(key, text);
+  for (const row of board8) for (const k of ["held", "gain", "se", "floor", "ks", "params"]) check8(`${row.name}.${k}`, row[k]);
+  const pub8 = join(SITE, "public/data/week08");
+  for (const f of ["fig1_bases", "fig2_panel", "fig3_conditioning", "fig4_encodings", "fig5_hybrid", "fig6_pooling", "fig7_catalog", "fig8_price", "fig9_board", "fig10_meshes", "fig11_leak", "fig12_generated", "fig13_candidates"]) {
+    audited++;
+    if (!existsSync(join(pub8, `${f}.png`))) fail(`missing week 8 figure ${f}.png`);
   }
 }
 

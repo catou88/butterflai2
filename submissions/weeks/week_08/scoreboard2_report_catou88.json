@@ -1,0 +1,1139 @@
+{
+ "student": "catou88",
+ "schema": [
+  "student",
+  "variant",
+  "stage",
+  "value",
+  "base",
+  "question",
+  "spec",
+  "profile",
+  "folds",
+  "seed",
+  "epochs",
+  "lr",
+  "pre_epochs",
+  "capacity_width_depth",
+  "n_params",
+  "held_nll_nats_per_hemicycle_year",
+  "gain_vs_reference",
+  "paired_se",
+  "resolution_floor",
+  "verdict",
+  "better_wings",
+  "ks_vs_exp1",
+  "offspring_per_event",
+  "per_wing_nll",
+  "mark_nats_per_event",
+  "mark_se",
+  "mark_settings",
+  "run_digest",
+  "protocol_digest",
+  "withheld_cycles_touched"
+ ],
+ "rows": [
+  {
+   "student": "catou88",
+   "variant": "reference",
+   "stage": "reference",
+   "value": "",
+   "base": "neural",
+   "question": "Week 6's neural arm \u2014 the row everything else is nested inside",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 906,
+   "held_nll_nats_per_hemicycle_year": -55.894652753273476,
+   "gain_vs_reference": -0.0,
+   "paired_se": 0.0,
+   "resolution_floor": 1.0019,
+   "verdict": "reference",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.09161963578089499,
+   "offspring_per_event": 0.07411732338368893,
+   "per_wing_nll": {
+    "18N": -51.64973092656795,
+    "19N": -60.139574579979
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "19afd02ee2a2",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "base-hybrid",
+   "stage": "base",
+   "value": "hybrid",
+   "base": "hybrid",
+   "question": "does a learned correction on the frozen champion beat the free network?",
+   "spec": {
+    "base": "hybrid",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 0,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 906,
+   "held_nll_nats_per_hemicycle_year": -66.84971289583558,
+   "gain_vs_reference": 10.9550601425621,
+   "paired_se": 7.871298659143124,
+   "resolution_floor": 7.871298659143124,
+   "verdict": "better",
+   "better_wings": "2 of 2",
+   "ks_vs_exp1": 0.04121377965821249,
+   "offspring_per_event": 0.0736768008209765,
+   "per_wing_nll": {
+    "18N": -54.73349240998692,
+    "19N": -78.96593338168422
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "2ad43e4c4d1b",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "base-parametric",
+   "stage": "base",
+   "value": "parametric",
+   "base": "parametric",
+   "question": "is the champion's 29 numbers of physics, plus history, as good as the network?",
+   "spec": {
+    "base": "parametric",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": null,
+   "lr": 0.0003,
+   "pre_epochs": 0,
+   "capacity_width_depth": null,
+   "n_params": 23,
+   "held_nll_nats_per_hemicycle_year": -65.85295823468371,
+   "gain_vs_reference": 9.958305481410235,
+   "paired_se": 11.10528332919175,
+   "resolution_floor": 11.10528332919175,
+   "verdict": "tie",
+   "better_wings": "1 of 2",
+   "ks_vs_exp1": 0.030567314120950206,
+   "offspring_per_event": 0.9499999840970335,
+   "per_wing_nll": {
+    "18N": -50.502753078786434,
+    "19N": -81.20316339058098
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "91df20bba87d",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "capacity-w48d4",
+   "stage": "capacity",
+   "value": "w48d4",
+   "base": "neural",
+   "question": "is the network short of depth?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d4",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    4
+   ],
+   "n_params": 1274,
+   "held_nll_nats_per_hemicycle_year": -56.317823501638415,
+   "gain_vs_reference": 0.42317074836494584,
+   "paired_se": 0.2917064049039481,
+   "resolution_floor": 1.0019,
+   "verdict": "tie",
+   "better_wings": "2 of 2",
+   "ks_vs_exp1": 0.09603719842161373,
+   "offspring_per_event": 0.07416644040495157,
+   "per_wing_nll": {
+    "18N": -52.36460807983684,
+    "19N": -60.271038923439995
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "1a322aba49d5",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "cond-amp",
+   "stage": "cond",
+   "value": "amp",
+   "base": "neural",
+   "question": "is the hemisphere flag worth anything beyond the amplitude?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 810,
+   "held_nll_nats_per_hemicycle_year": -56.03848838745896,
+   "gain_vs_reference": 0.14383563418548917,
+   "paired_se": 0.5012189379486678,
+   "resolution_floor": 1.0019,
+   "verdict": "tie",
+   "better_wings": "1 of 2",
+   "ks_vs_exp1": 0.06459355408582904,
+   "offspring_per_event": 0.07408884912729263,
+   "per_wing_nll": {
+    "18N": -52.294785498702105,
+    "19N": -59.78219127621582
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "f2e6a7866e02",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "mech-bias",
+   "stage": "mech",
+   "value": "bias",
+   "base": "neural",
+   "question": "control: is FiLM's multiplicative half doing anything?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "bias",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 762,
+   "held_nll_nats_per_hemicycle_year": -55.705773412647815,
+   "gain_vs_reference": -0.18887934062565748,
+   "paired_se": 0.12419383651382175,
+   "resolution_floor": 1.0019,
+   "verdict": "tie",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.07874411830965236,
+   "offspring_per_event": 0.07414085883647203,
+   "per_wing_nll": {
+    "18N": -51.58504542245611,
+    "19N": -59.82650140283952
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "52948540922c",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "pool-saturating",
+   "stage": "pool",
+   "value": "saturating",
+   "base": "neural",
+   "question": "do a child's parents add up, or does a busy patch saturate?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "saturating",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 906,
+   "held_nll_nats_per_hemicycle_year": -55.445472233609124,
+   "gain_vs_reference": -0.449180519664349,
+   "paired_se": 0.3607308309306312,
+   "resolution_floor": 1.0019,
+   "verdict": "tie",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.0956855399519062,
+   "offspring_per_event": 0.07417077198624611,
+   "per_wing_nll": {
+    "18N": -51.56128123783423,
+    "19N": -59.32966322938402
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "d0856701c660",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "capacity-w96d3",
+   "stage": "capacity",
+   "value": "w96d3",
+   "base": "neural",
+   "question": "is the network short of width?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w96d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    32,
+    3
+   ],
+   "n_params": 2826,
+   "held_nll_nats_per_hemicycle_year": -55.18096673334146,
+   "gain_vs_reference": -0.7136860199320161,
+   "paired_se": 0.8404144468665713,
+   "resolution_floor": 1.0019,
+   "verdict": "tie",
+   "better_wings": "1 of 2",
+   "ks_vs_exp1": 0.15552770997575743,
+   "offspring_per_event": 0.07404806232079864,
+   "per_wing_nll": {
+    "18N": -51.7764593535025,
+    "19N": -58.58547411318041
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "09d4cf332416",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "hist-short",
+   "stage": "hist",
+   "value": "short",
+   "base": "neural",
+   "question": "control: do the 2 d and 5 d channels carry it on their own?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "short",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 902,
+   "held_nll_nats_per_hemicycle_year": -54.41407395016798,
+   "gain_vs_reference": -1.480578803105491,
+   "paired_se": 1.1014259154411794,
+   "resolution_floor": 1.1014259154411794,
+   "verdict": "worse",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.09307806604685387,
+   "offspring_per_event": 0.03846307564526796,
+   "per_wing_nll": {
+    "18N": -51.270578038903636,
+    "19N": -57.55756986143233
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "8dcec09e9361",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "hist-off",
+   "stage": "hist",
+   "value": "off",
+   "base": "neural",
+   "question": "what does the history bank buy on the neural base?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "off",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 898,
+   "held_nll_nats_per_hemicycle_year": -52.744821295756125,
+   "gain_vs_reference": -3.149831457517344,
+   "paired_se": 2.702013769113222,
+   "resolution_floor": 2.702013769113222,
+   "verdict": "worse",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.09534764285139896,
+   "offspring_per_event": 0.0,
+   "per_wing_nll": {
+    "18N": -51.201913238163826,
+    "19N": -54.28772935334843
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "4d449441537a",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "encode-fourier",
+   "stage": "encode",
+   "value": "fourier",
+   "base": "neural",
+   "question": "is the belt's sharpness limited by smooth raw coordinates?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "fourier",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 1162,
+   "held_nll_nats_per_hemicycle_year": -48.90648393082666,
+   "gain_vs_reference": -6.988168822446813,
+   "paired_se": 7.403835990316995,
+   "resolution_floor": 7.403835990316995,
+   "verdict": "tie",
+   "better_wings": "1 of 2",
+   "ks_vs_exp1": 0.08558308879188589,
+   "offspring_per_event": 0.07405907334759831,
+   "per_wing_nll": {
+    "18N": -52.06539809443813,
+    "19N": -45.74756976721519
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "19ac3178eb1a",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "capacity-w24d2",
+   "stage": "capacity",
+   "value": "w24d2",
+   "base": "neural",
+   "question": "does a smaller network lose anything?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w24d2",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    8,
+    2
+   ],
+   "n_params": 210,
+   "held_nll_nats_per_hemicycle_year": -48.89624536872144,
+   "gain_vs_reference": -6.9984073845520385,
+   "paired_se": 4.762545429939628,
+   "resolution_floor": 4.762545429939628,
+   "verdict": "worse",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.09087044500933242,
+   "offspring_per_event": 0.07416755286976695,
+   "per_wing_nll": {
+    "18N": -49.41386897195554,
+    "19N": -48.37862176548733
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "b9a45bfddbe6",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "cond-none",
+   "stage": "cond",
+   "value": "none",
+   "base": "neural",
+   "question": "control: can one field, told nothing, describe every wing?",
+   "spec": {
+    "base": "neural",
+    "cond": "none",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 618,
+   "held_nll_nats_per_hemicycle_year": -42.2413402358772,
+   "gain_vs_reference": -13.65331251739627,
+   "paired_se": 12.189386881036487,
+   "resolution_floor": 12.189386881036487,
+   "verdict": "worse",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.19266614864952802,
+   "offspring_per_event": 0.07448196364566684,
+   "per_wing_nll": {
+    "18N": -50.185805290208165,
+    "19N": -34.29687518154624
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "bedadbcbd11a",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "cond-amp_hemi_prev",
+   "stage": "cond",
+   "value": "amp_hemi_prev",
+   "base": "neural",
+   "question": "does the previous cycle's amplitude, on record decades ahead, add anything?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi_prev",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 1002,
+   "held_nll_nats_per_hemicycle_year": -39.39466649298983,
+   "gain_vs_reference": -16.499986260283645,
+   "paired_se": 13.356326970299289,
+   "resolution_floor": 13.356326970299289,
+   "verdict": "worse",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.12592268457506073,
+   "offspring_per_event": 0.0740453489124775,
+   "per_wing_nll": {
+    "18N": -48.50607163658359,
+    "19N": -30.283261349396064
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "7e08e45f5341",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "encode-fourier_lat",
+   "stage": "encode",
+   "value": "fourier_lat",
+   "base": "neural",
+   "question": "is it limited in latitude only, where the belt is narrow?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "fourier_lat",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 1034,
+   "held_nll_nats_per_hemicycle_year": -38.289784734903904,
+   "gain_vs_reference": -17.60486801836957,
+   "paired_se": 18.366225459532092,
+   "resolution_floor": 18.366225459532092,
+   "verdict": "tie",
+   "better_wings": "1 of 2",
+   "ks_vs_exp1": 0.22871522888592322,
+   "offspring_per_event": 0.07411207212135196,
+   "per_wing_nll": {
+    "18N": -52.41108836773047,
+    "19N": -24.168481102077337
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "4a6f20ba9b3a",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "mech-concat",
+   "stage": "mech",
+   "value": "concat",
+   "base": "neural",
+   "question": "is the amplitude enough as an extra input coordinate?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "concat",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 300,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 650,
+   "held_nll_nats_per_hemicycle_year": -20.931729715765993,
+   "gain_vs_reference": -34.96292303750748,
+   "paired_se": 29.15749385371782,
+   "resolution_floor": 29.15749385371782,
+   "verdict": "worse",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.33577834256713013,
+   "offspring_per_event": 0.07411135081201792,
+   "per_wing_nll": {
+    "18N": 12.470685964657358,
+    "19N": -54.33414539618934
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "df8f83876928",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  },
+  {
+   "student": "catou88",
+   "variant": "init-cold",
+   "stage": "init",
+   "value": "cold",
+   "base": "neural",
+   "question": "does the network need to be shown where the belt is before the likelihood trains it?",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "cold",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "profile": "taste",
+   "folds": [
+    18,
+    19
+   ],
+   "seed": 42,
+   "epochs": 45,
+   "lr": 0.0003,
+   "pre_epochs": 0,
+   "capacity_width_depth": [
+    16,
+    3
+   ],
+   "n_params": 906,
+   "held_nll_nats_per_hemicycle_year": 25.976192017447456,
+   "gain_vs_reference": -81.87084477072092,
+   "paired_se": 0.6596566393296115,
+   "resolution_floor": 1.0019,
+   "verdict": "worse",
+   "better_wings": "0 of 2",
+   "ks_vs_exp1": 0.3851522741550132,
+   "offspring_per_event": 0.07472216943278909,
+   "per_wing_nll": {
+    "18N": 29.56145720482337,
+    "19N": 22.390926830071542
+   },
+   "mark_nats_per_event": 0.026169939934046038,
+   "mark_se": 0.0041440180481413505,
+   "mark_settings": {
+    "family": "vonmises",
+    "kappa_phi": 100.0,
+    "tau": 30.0,
+    "ell": 3.0,
+    "w": 0.23123075213672287,
+    "frame": "tracking",
+    "aperture_kappas": [
+     512.0,
+     512.0
+    ],
+    "phi_nodes": 720
+   },
+   "run_digest": "a1f4ee1e2e2d",
+   "protocol_digest": "b3fd0f05fc5b",
+   "withheld_cycles_touched": []
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "written": "2026-12-10 23:25:25",
+ "profile": "taste",
+ "folds": [
+  18,
+  19
+ ],
+ "withheld": [
+  16,
+  20,
+  22
+ ],
+ "protocol_digest": "b3fd0f05fc5b",
+ "rule": "best development gain per base; chosen in 08a before any withheld cycle is scored",
+ "warning": "a candidate with pressing_bound = true is a fit against the branching-ratio cap: its history term is supplying rate, so its score reports the bound, not a measurement",
+ "candidates": {
+  "parametric": {
+   "name": "base-parametric",
+   "key": "base-parametric__cycles18-19",
+   "spec": {
+    "base": "parametric",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "run_digest": "91df20bba87d",
+   "development_nll": -65.85295823468371,
+   "gain_vs_reference": 9.958305481410235,
+   "floor": 11.10528332919175,
+   "verdict": "tie",
+   "offspring_per_event": 0.9499999840970335,
+   "pressing_bound": true,
+   "per_wing": {
+    "18N": -50.502753078786434,
+    "19N": -81.20316339058098
+   },
+   "cache": [
+    "data/derived/week08/taste/variants/base-parametric__cycles18-19.json"
+   ]
+  },
+  "neural": {
+   "name": "capacity-w48d4",
+   "key": "capacity-w48d4__cycles18-19",
+   "spec": {
+    "base": "neural",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d4",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "run_digest": "1a322aba49d5",
+   "development_nll": -56.317823501638415,
+   "gain_vs_reference": 0.42317074836494584,
+   "floor": 1.0019,
+   "verdict": "tie",
+   "offspring_per_event": 0.07416644040495157,
+   "pressing_bound": false,
+   "per_wing": {
+    "18N": -52.36460807983684,
+    "19N": -60.271038923439995
+   },
+   "cache": [
+    "data/derived/week08/taste/variants/capacity-w48d4__cycles18-19.json",
+    "data/derived/week08/taste/variants/capacity-w48d4__cycles18-19__cycle18.pt",
+    "data/derived/week08/taste/variants/capacity-w48d4__cycles18-19__cycle19.pt"
+   ]
+  },
+  "hybrid": {
+   "name": "base-hybrid",
+   "key": "base-hybrid__cycles18-19",
+   "spec": {
+    "base": "hybrid",
+    "cond": "amp_hemi",
+    "mech": "film",
+    "encode": "raw",
+    "hist": "bank",
+    "pool": "additive",
+    "capacity": "w48d3",
+    "emission": "threshold",
+    "init": "warm",
+    "optimizer": "adam",
+    "clock": "per_fold"
+   },
+   "run_digest": "2ad43e4c4d1b",
+   "development_nll": -66.84971289583558,
+   "gain_vs_reference": 10.9550601425621,
+   "floor": 7.871298659143124,
+   "verdict": "better",
+   "offspring_per_event": 0.0736768008209765,
+   "pressing_bound": false,
+   "per_wing": {
+    "18N": -54.73349240998692,
+    "19N": -78.96593338168422
+   },
+   "cache": [
+    "data/derived/week08/taste/variants/base-hybrid__cycles18-19.json",
+    "data/derived/week08/taste/variants/base-hybrid__cycles18-19__cycle18.pt",
+    "data/derived/week08/taste/variants/base-hybrid__cycles18-19__cycle19.pt"
+   ]
+  }
+ }
+}

@@ -275,6 +275,7 @@ export interface MenuKnob {
   values: string;
   question: string;
   evidence: string;
+  result?: string; // the Week 8 development result for this knob (taste profile)
 }
 
 export interface BoardBar {
@@ -282,13 +283,15 @@ export interface BoardBar {
   gain: number; // positive = better than the baseline
   se: number;
   better: string;
+  floor?: number; // Week 8: the row's resolution floor. A row whose gain is inside it is a tie.
+  verdict?: "better" | "tie" | "worse";
 }
 
-export function MenuDiagram({ knobs, week4 }: { knobs: MenuKnob[]; week4: BoardBar[] }) {
+export function MenuDiagram({ knobs, week4, week8 }: { knobs: MenuKnob[]; week4: BoardBar[]; week8?: BoardBar[] }) {
   const reduce = useReducedMotion();
   const [box, W] = useWidth<HTMLDivElement>();
   const [ref, seen] = useDraw<HTMLDivElement>();
-  const [mode, setMode] = useState<"menu" | "week4">("menu");
+  const [mode, setMode] = useState<"menu" | "week4" | "week8">(week8 ? "week8" : "menu");
   const [sel, setSel] = useState(0);
   const narrow = W < 620;
 
@@ -300,15 +303,28 @@ export function MenuDiagram({ knobs, week4 }: { knobs: MenuKnob[]; week4: BoardB
           value={mode}
           onChange={setMode}
           options={[
+            ...(week8 ? [{ v: "week8" as const, label: "Week 8 board (real)" }] : []),
             { v: "menu", label: "Scoreboard 2 menu" },
             { v: "week4", label: "Week 4 board (real)" },
           ]}
         />
         <span className="chart-hint">
-          {mode === "menu" ? "Schematic. The knobs come from the course plan. No variant is run yet." : "Real data: the Week 4 one-knob ablations, 18 wings, LOCO."}
+          {mode === "menu"
+            ? "Schematic. The knobs come from the course plan and the released notebook."
+            : mode === "week8"
+              ? "Real data: the 16 Week 8 one-knob variants against the neural reference. Taste profile, 2 scored wings. Grey band = the row's floor."
+              : "Real data: the Week 4 one-knob ablations, 18 wings, LOCO."}
         </span>
       </div>
-      <div ref={ref}>{mode === "menu" ? <MenuHub knobs={knobs} W={W} narrow={narrow} sel={sel} setSel={setSel} seen={seen || !!reduce} /> : <BoardBars rows={week4} W={W} narrow={narrow} />}</div>
+      <div ref={ref}>
+        {mode === "menu" ? (
+          <MenuHub knobs={knobs} W={W} narrow={narrow} sel={sel} setSel={setSel} seen={seen || !!reduce} />
+        ) : mode === "week8" && week8 ? (
+          <FloorBars rows={week8} W={W} narrow={narrow} />
+        ) : (
+          <BoardBars rows={week4} W={W} narrow={narrow} />
+        )}
+      </div>
       {mode === "menu" && (
         <dl className="diag-read">
           <div>
@@ -325,7 +341,7 @@ export function MenuDiagram({ knobs, week4 }: { knobs: MenuKnob[]; week4: BoardB
           </div>
           <div>
             <dt>Scoreboard 2 result</dt>
-            <dd className="hot">Not run yet</dd>
+            <dd className="hot">{knobs[sel].result ?? "Not run yet"}</dd>
           </div>
         </dl>
       )}
@@ -421,6 +437,51 @@ function BoardBars({ rows, W, narrow }: { rows: BoardBar[]; W: number; narrow: b
               <title>{`${r.label}: ${r.gain >= 0 ? "+" : ""}${r.gain.toFixed(3)} ± ${r.se.toFixed(3)}, better on ${r.better} wings`}</title>
             </rect>
             <line x1={x(r.gain - r.se)} x2={x(r.gain + r.se)} y1={y} y2={y} stroke={C.ink} strokeWidth={1.2} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+// The Week 8 board: gains run from about −82 to +11, so the axis is a signed square root. Each row draws its
+// own floor as a grey band around zero; a bar that ends inside its band is a tie.
+function FloorBars({ rows, W, narrow }: { rows: BoardBar[]; W: number; narrow: boolean }) {
+  const row = 24;
+  const M = { top: 10, bottom: 34, left: narrow ? 128 : 190, right: 16 };
+  const H = M.top + rows.length * row + M.bottom;
+  const f = (v: number) => Math.sign(v) * Math.sqrt(Math.abs(v));
+  const lo = Math.min(...rows.map((r) => f(Math.min(r.gain, -(r.floor ?? 0))))) - 0.3;
+  const hi = Math.max(...rows.map((r) => f(Math.max(r.gain, r.floor ?? 0)))) + 0.3;
+  const x0 = lin(lo, hi, M.left, W - M.right);
+  const x = (v: number) => x0(f(v));
+  const ticks = [-64, -16, -4, -1, 0, 1, 4, 16].filter((t) => f(t) >= lo && f(t) <= hi);
+  const colour = (r: BoardBar) => (r.verdict === "better" ? C.south : r.verdict === "worse" ? C.north : C.muted);
+  return (
+    <svg width={W} height={H} role="img" aria-label="Bar chart of the gain of each Week 8 one-knob variant over the neural reference, each with its own resolution floor.">
+      {ticks.map((t) => (
+        <g key={t} className="axis">
+          <line x1={x(t)} x2={x(t)} y1={M.top} y2={H - M.bottom} stroke={t === 0 ? C.muted : C.grid} />
+          <text x={x(t)} y={H - M.bottom + 14} textAnchor="middle">
+            {t > 0 ? `+${t}` : t}
+          </text>
+        </g>
+      ))}
+      <text className="axis-title" x={(M.left + W - M.right) / 2} y={H - 4} textAnchor="middle">
+        gain over the reference (nats per hemicycle-year, + = better, square-root axis)
+      </text>
+      {rows.map((r, i) => {
+        const y = M.top + i * row + row / 2;
+        const fl = r.floor ?? 0;
+        return (
+          <g key={r.label}>
+            <rect x={x(-fl)} y={y - 9} width={x(fl) - x(-fl)} height={18} fill={C.grid} opacity={0.55} rx={2} />
+            <text x={M.left - 8} y={y + 4} textAnchor="end" style={{ font: "11px var(--font-mono)", fill: r.verdict === "tie" ? C.muted : C.ink }}>
+              {r.label}
+            </text>
+            <rect x={Math.min(x(0), x(r.gain))} y={y - 5} width={Math.abs(x(r.gain) - x(0))} height={10} rx={2} fill={colour(r)} opacity={0.9}>
+              <title>{`${r.label}: ${r.gain >= 0 ? "+" : ""}${r.gain.toFixed(4)} ± ${r.se.toFixed(4)}, floor ${fl.toFixed(4)}, ${r.verdict}`}</title>
+            </rect>
           </g>
         );
       })}

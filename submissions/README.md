@@ -10,6 +10,8 @@ These submissions complete the **released** course tasks, rather than inventing 
 - [Homework 4: Tasks 32–43](weeks/week_04/04_scoreboard1.ipynb), [results](weeks/week_04/REPORT.md), [submission](weeks/week_04/scoreboard1_report_catou88.json), and [conversation handoff](weeks/week_04/vocal_handoff.md).
 - [Homework 5: Tasks 44–55](weeks/week_05/05_neural_fields.ipynb), [results](weeks/week_05/REPORT.md), and [conversation handoff](weeks/week_05/vocal_handoff.md). Run on the CPU `taste` profile; see the report.
 - [Homework 6: Tasks 56–67](weeks/week_06/06_memory.ipynb), [results](weeks/week_06/REPORT.md), and [conversation handoff](weeks/week_06/vocal_handoff.md). Run on the CPU `taste` profile; see the report.
+- [Homework 7: Tasks 68–87](weeks/week_07/07_longitude.ipynb), [results](weeks/week_07/REPORT.md), and [conversation handoff](weeks/week_07/vocal_handoff.md). Run on the CPU `taste` profile; see the report.
+- [Homework 8a: Tasks 88–99](weeks/week_08/08a_train.ipynb), [results](weeks/week_08/REPORT.md), [submission](weeks/week_08/scoreboard2_report_catou88.json), [frozen candidates](weeks/week_08/candidates.json), and [conversation handoff](weeks/week_08/vocal_handoff.md). Run on the `taste` profile; `08b` (the reveal) is not released yet.
 
 ## Submission instructions followed
 
@@ -30,6 +32,8 @@ python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreproces
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 submissions/weeks/week_04/04_scoreboard1.ipynb
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 submissions/weeks/week_05/05_neural_fields.ipynb
 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 submissions/weeks/week_06/06_memory.ipynb
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 submissions/weeks/week_07/07_longitude.ipynb
+BUTTERFLAI_PROFILE=taste BUTTERFLAI_STUDENT=catou88 python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 submissions/weeks/week_08/08a_train.ipynb
 ```
 
 Run each command separately or in separate terminals. No notebook imports another week's code. Their derived inputs are reproducible from the raw catalog, not a hidden dependency. Homework 3 caches repeated fold computations under ignored `data/derived/` with input, code, and configuration provenance; incompatible caches must be rejected and regenerated. A cache hit is a replay of an earlier experiment, not a new optimization run or a measured speedup by itself.
